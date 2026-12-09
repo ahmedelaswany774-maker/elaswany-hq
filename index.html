@@ -44,6 +44,11 @@ main{flex:1;min-height:0;padding:6px}
 #tk li{margin:2px 0}
 #tk a{color:#1b4d3e}
 #tk .none{color:#7a6f5f}
+.rp{position:absolute;inset-inline:6px;bottom:6px;background:rgba(255,255,255,.94);border:1px solid #d8cfbe;border-radius:8px;padding:6px 8px;font-size:clamp(10px,4.2cqw,14px);color:#2b2b2b;text-align:start;z-index:5}
+.rp b{color:#1b4d3e}
+.rp ul{margin:2px 0 0;padding-inline-start:16px}
+.rp li{margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp .none{color:#7a6f5f}
 .lamp.z{background:#8d8d8d;color:#8d8d8d;box-shadow:none}
 .pl{position:absolute;inset-inline-end:5%;bottom:-3px;width:9cqw;z-index:2}
 .staff{--a:min(16cqw,12cqh,120px);--t:clamp(10.5px,5.4cqw,17px);flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;
@@ -170,8 +175,22 @@ paint();
 const back=document.getElementById('back');
 function zoom(id){
  const f=()=>{B.classList.toggle('zoom',id!=null);
-  B.querySelectorAll('.room').forEach(r=>r.classList.toggle('on',r.dataset.d==id));back.hidden=id==null};
+  B.querySelectorAll('.room').forEach(r=>r.classList.toggle('on',r.dataset.d==id));back.hidden=id==null;
+  if(id!=null)roomPanel(+id);else document.querySelectorAll('.rp').forEach(x=>x.remove())};
  document.startViewTransition?document.startViewTransition(f):f();
+}
+function roomPanel(d){
+ document.querySelectorAll('.rp').forEach(x=>x.remove());
+ const room=B.querySelector('.room[data-d="'+d+'"]');if(!room)return;
+ const mem=(DEPTS[d]&&DEPTS[d][2]||[]).map(m=>({name:m[0],id:m[6]}));
+ const all=window.__hq;
+ const el=document.createElement('div');el.className='rp';
+ if(!all){el.innerHTML='<b>'+DEPTS[d][0]+'</b><div class="none">غير محدد — مش قادر أجيب المهام دلوقتي</div>';room.appendChild(el);return}
+ const mine=all.filter(t=>mem.some(m=>{const s2=(t.assignee||'')+' '+(t.title||'');return (m.name&&s2.indexOf(m.name)>=0)||(m.id&&s2.indexOf(m.id)>=0)}));
+ const open=mine.filter(t=>t.state!=='closed');
+ el.innerHTML='<b>'+DEPTS[d][0]+'</b><div>'+ar(mem.length)+' موظف · مهام مفتوحة: '+(open.length?ar(open.length):'٠')+'</div>'+
+  (open.length?'<ul>'+open.slice(0,4).map(t=>'<li>#'+t.number+' '+esc2((t.assignee||'').split('/').pop().trim()||'غير محدد')+' — '+esc2((t.raw||t.title).slice(0,34))+'</li>').join('')+'</ul>':'<div class="none">مفيش مهام مسجّلة للقسم</div>');
+ room.appendChild(el);
 }
 B.addEventListener('click',e=>{
  const p=e.target.closest('.p');if(p)return chat(+p.dataset.k);
