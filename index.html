@@ -93,7 +93,7 @@ input[type=password]{width:100%;font:16px Cairo;padding:12px;border:1.5px solid 
 </div>
 </div>
 <div id="shade" onclick="closeChat()"></div>
-<div id="sheet"><div id="sh"><img id="sav" alt=""><div class="w"><b id="snm"></b><span id="srl"></span></div><button onclick="closeChat()">✕</button></div><div id="msgs"></div>
+<div id="sheet"><div id="sh"><img id="sav" alt=""><div class="w"><b id="snm"></b><span id="srl"></span></div><button onclick="load()">↻</button><button onclick="closeChat()">✕</button></div><div id="msgs"></div>
 <div id="sf"><p class="tip">الرسايل بتوصل خلال دقايق، مش لحظيًا. لو مستعجل ابعتها على واتساب.</p><div class="in"><textarea id="txt" rows="1" placeholder="اكتب للموظف..."></textarea><button id="go" onclick="send()">➤</button></div><label><input type="checkbox" id="ist"> كمهمة رسمية</label></div></div>
 <script src="faces.js"></script>
 <script>
@@ -178,7 +178,7 @@ function drawTasks(){
  const L={new:['اتسجلت','new'],received:['اتسجلت','new'],delivered:['وصلت للموظف','work'],working:['شغال عليها','work'],done:['اتنفذت','done']};
  $('tlist').innerHTML=T.map(t=>{const s=L[t.st]||L.working;return '<div class="card"><b>'+esc(t.title)+'</b><div style="margin:4px 0"><span class="tag '+s[1]+'">'+s[0]+'</span>'+(t.emp?'<span class="tag">'+esc(t.emp)+'</span>':'')+'</div>'+(t.res?'<div class="res">'+esc(t.res.slice(0,900))+'</div>':'')+'<div class="note">#'+t.n+' · '+ago(t.at)+'</div></div>'}).join('')||'<div class="note">لسه مفيش مهام.</div>'}
 $('txt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(96,e.target.scrollHeight)+'px'});
-load();setInterval(()=>{if(!document.hidden)load()},cur?30000:90000);setInterval(()=>{if(cur&&!document.hidden)load()},30000);
+load();setInterval(()=>{if(!document.hidden)load()},cur?60000:180000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOK>45000)load()});
 </script>
 </body></html>
