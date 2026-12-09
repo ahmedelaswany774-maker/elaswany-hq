@@ -150,13 +150,13 @@ input[type=password]{width:100%;font:16px Cairo;padding:12px;border:1.5px solid 
 </head>
 <body>
 <div id="app">
-<header><div class="logo">TeN</div><h1>مقر Elaswany Studios<small>كلّم أي موظف</small></h1><div id="cnt">٢٦ موظف</div><div id="live"><span class="dot i" id="ld"></span><span id="lt">...</span></div><button class="hb" id="rf" onclick="load()" title="تحديث">↻</button><button class="hb" id="gear">⚙</button></header>
+<header><div class="logo">TeN</div><h1>مقر Elaswany Studios<small>كلّم أي موظف</small></h1><div id="cnt">٢٦ موظف</div><div id="live"><span class="dot i" id="ld"></span><span id="lt">...</span></div><button class="hb" id="rf" onclick="load()" title="تحديث">↻</button></header>
 <div id="banner"></div>
 <div id="stage">
  <div class="screen on" id="map"></div>
  <div id="rooms"><div id="rbar"><button class="hb" style="color:var(--g);border-color:var(--g)" onclick="showMap()">◂ الخريطة</button><div class="t" id="rname"></div><div id="dots"></div></div><div id="car"></div></div>
  <div class="screen" id="tasks"><div class="pan"><h2>المهام الرسمية</h2><div id="tlist"></div><button class="btn sec" style="width:100%" onclick="showMap()">رجوع للخريطة</button></div></div>
- <div class="screen" id="cfg"><div class="pan"><h2>إعداد الإرسال بضغطة واحدة</h2><p class="note">لو فيه رابط خدمة إرسال، الصفحة بتبعتلها الرسالة وهي اللي بتوصلها لـGitHub، ومفيش أي سر على الموبايل. من غير خدمة ولا مفتاح، زرار الإرسال بيفتح GitHub والرسالة جاهزة وتضغط «Submit new issue».</p><input id="svc" type="url" placeholder="https://hq-send.onrender.com" autocomplete="off" style="margin-bottom:8px"><input id="tok" type="password" placeholder="github_pat_... (اختياري)" autocomplete="off"><div class="row"><button class="btn" onclick="saveTok()">حفظ</button><button class="btn sec" onclick="clearTok()">مسح</button></div><p class="note" id="tokst"></p><button class="btn sec" style="width:100%;margin-top:14px" onclick="showMap()">رجوع للخريطة</button></div></div>
+ 
 </div>
 </div>
  <div class="screen" id="door"><div class="pan"><h2>باب الحزمة</h2>
@@ -176,15 +176,15 @@ const OWN='ahmedelaswany774-maker',SEC='ahmedadelmiedo-hub',REPO='elaswany-hq',A
 const API_BASE='https://hq-issue-api.onrender.com'; // خدمة الإرسال (Render). سيبها فاضية لحد ما الرابط يوصل.
 const AUTH=[OWN,SEC],ROOMS=['الإدارة التنفيذية','الإنتاج الإبداعي','القنوات والنشر','التقنية والأنظمة','الجودة والمراجعة','النمو والعملاء'];
 const $=id=>document.getElementById(id);
-const SVC=()=>((localStorage.getItem('hqsvc')||API_BASE||'').replace(/\/$/,''));
+const SVC=()=>API_BASE.replace(/\/$/,'');
 async function svcGet(p){const r=await fetch(SVC()+p);if(!r.ok)throw new Error('svc '+r.status);return r.json()}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S=null,ISS=[],CM={},lastOK=0,cur=null,curRoom=0,PEND=JSON.parse(localStorage.getItem('hqpend')||'[]'),SEEN=JSON.parse(localStorage.getItem('hqseen')||'{}');
 const face=id=>(window.FACES&&FACES[id])||'';
 function ago(iso){if(!iso)return 'غير معروف';const m=Math.round((Date.now()-new Date(iso))/60000);if(m<1)return 'الآن';if(m<60)return 'من '+m+' د';const h=Math.round(m/60);return h<24?'من '+h+' س':'من '+Math.round(h/24)+' يوم'}
 function tm(iso){return new Date(iso).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'})}
-function hdr(){const t=localStorage.getItem('hqtok');const h={Accept:'application/vnd.github+json'};if(t)h.Authorization='Bearer '+t;return h}
-async function api(p){const r=await fetch(API+p,{headers:hdr(),cache:'no-cache'});if(r.status===403||r.status===429)throw new Error('حد طلبات GitHub خلص مؤقتًا. جرّب بعد شوية.');if(!r.ok)throw new Error('تعذّر الاتصال ('+r.status+')');return r.json()}
+function hdr(){return {Accept:'application/vnd.github+json'}}
+async function api(p){throw new Error('مفيش اتصال مباشر بـGitHub من الصفحة')}
 function banner(m,bad){$('banner').innerHTML=m?'<div class="'+(bad?'err':'')+'">'+esc(m)+'</div>':''}
 function chatOwner(i){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);return m?m[1]:null}
 const BODIES={};
@@ -329,14 +329,11 @@ function showDept(k){
 function deskHtml(x){const off=x.status==='idle',u=unread(x.id);const now=x.now&&x.now.length?x.now[0]:(x.status==='active'?'شغّال دلوقتي':x.status==='waiting'?'مستني موعده'+(x.next?' '+new Date(x.next).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}):''):'مستني مهمة');
  return '<div class="desk'+(off?' off':'')+'" onclick="openChat(\''+x.id+'\')"><span class="dot st '+(x.status==='active'?'':x.status==='waiting'?'s':'i')+'"></span>'+(u?'<span class="badge">'+u+'</span>':'')+'<img class="av" src="'+face(x.id)+'" alt=""><div class="nm">'+esc(x.name)+'</div><div class="rl">'+esc(x.role)+'</div><div class="bub">'+esc(now)+'</div></div>'}
 function dots(){const c=$('car'),w=c.clientWidth||1,k=Math.max(0,Math.min(5,Math.round(Math.abs(c.scrollLeft)/w)));curRoom=k;$('dots').innerHTML=ROOMS.map((_,i)=>'<i class="'+(i===k?'on':'')+'"></i>').join('');$('rname').textContent=ROOMS[k]}
-function scr(n){['map','tasks','cfg','door','dept'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
+function scr(n){['map','tasks','door','dept'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
 function showMap(){scr('map')}
 function showTasks(){scr('tasks');drawTasks();load()}
 function enter(k){showDept(k)}
-$('gear').onclick=()=>{scr('cfg');tokst()};
-function tokst(){const v=localStorage.getItem('hqsvc'),t=localStorage.getItem('hqtok');$('svc').value=v||'';$('tokst').textContent=v?'الإرسال بضغطة واحدة شغّال عن طريق الخدمة.':t?'الإرسال المباشر شغّال بالمفتاح.':'الإرسال حاليًا بيفتح GitHub وتضغط Submit. خدمة الإرسال أو المفتاح بيخلّوه بضغطة واحدة.'}
-function saveTok(){const sv=$('svc').value.trim(),v=$('tok').value.trim();if(sv)localStorage.setItem('hqsvc',sv.replace(/\/$/,''));else localStorage.removeItem('hqsvc');if(v)localStorage.setItem('hqtok',v);$('tok').value='';tokst();load()}
-function clearTok(){localStorage.removeItem('hqtok');localStorage.removeItem('hqsvc');tokst()}
+
 function openChat(id){cur=id;cadence();SEEN[id]=Date.now();localStorage.setItem('hqseen',JSON.stringify(SEEN));const x=agents().find(a=>a.id===id);$('sav').src=face(id);$('snm').textContent=x.name;$('srl').textContent=x.role;$('shade').classList.add('on');$('sheet').classList.add('on');drawChat();load()}
 function closeChat(){cur=null;cadence();$('shade').classList.remove('on');$('sheet').classList.remove('on');render()}
 function drawChat(){
@@ -357,8 +354,7 @@ function drawChat(){
 let OUT=JSON.parse(localStorage.getItem('hqout')||'[]');
 function saveOut(){localStorage.setItem('hqout',JSON.stringify(OUT))}
 async function postIssue(title,body){
- const svc=SVC(),url=svc?svc+'/api/issue':(API+'/issues');
- const r=await fetch(url,{method:'POST',headers:svc?{'Content-Type':'application/json'}:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({title,body})});
+ const r=await fetch(SVC()+'/api/issue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body})});
  if(!r.ok)throw new Error(r.status);return true}
 async function flushOut(){
  while(OUT.length){const q=OUT[0];let ok=false;
@@ -371,8 +367,7 @@ async function send(){
  const t=$('txt').value.trim();if(!t||!cur)return;const x=agents().find(a=>a.id===cur),task=$('ist').checked;
  const title=task?'[HQ] '+t.slice(0,60):'[HQ-CHAT] '+cur+' | '+x.name;
  const body=task?'HQ-TASK\nالقسم: '+x.room+'\nالموظف: '+x.name+'\nالأولوية: عادية\n---\n'+t:'HQ-CHAT\nإلى: '+x.name+'\n---\n'+t;
- const tok=localStorage.getItem('hqtok'),svc=SVC();$('txt').value='';
- if(!tok&&!svc){PEND.push({id:cur,text:t,at:Date.now()});localStorage.setItem('hqpend',JSON.stringify(PEND));drawChat();window.open('https://github.com/'+OWN+'/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body),'_blank');return}
+ $('txt').value='';
  PEND.push({id:cur,text:t,at:Date.now()});localStorage.setItem('hqpend',JSON.stringify(PEND));drawChat();
  const rec={title,body,id:cur,text:t,at:Date.now()};OUT.push(rec);saveOut();
  for(let a=0;a<3;a++){
