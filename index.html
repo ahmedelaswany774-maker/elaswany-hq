@@ -297,14 +297,21 @@ async function loadHQ(){
   const r=await fetch('https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq/issues?state=all&per_page=100',{cache:'no-cache'});
   if(!r.ok)throw new Error('gh '+r.status);
   const arr=await r.json();
-  window.__hq=arr.filter(i=>!i.pull_request&&(i.title||'').indexOf('[HQ]')===0).map(i=>{
-   const body=i.body||'';
+  const base=arr.filter(i=>!i.pull_request&&(i.title||'').indexOf('[HQ]')===0).slice(0,8);
+  const out=[];
+  for(const i of base){
+   const body=i.body||'',t=i.title.replace('[HQ]','').trim();
    let asg='';
    const m=body.match(/المسؤول:\s*([^\n]+)/);if(m)asg=m[1].trim();
-   const t=i.title.replace('[HQ]','').trim();
    const t2=t.match(/^([\w-]+)\s*\|/);if(!asg&&t2)asg=t2[1];
-   return {number:i.number,title:i.title,state:i.state,url:i.html_url,updated_at:i.updated_at,assignee:asg,raw:t};
-  });
+   if(!asg){
+    try{const d=await jget('/api/issue/'+i.number);
+     for(const c of (d.comments||[])){const mm=(c.body||'').match(/assignee:\s*([^\n]+)/);if(mm)asg=mm[1].trim()}
+    }catch(e){}
+   }
+   out.push({number:i.number,title:i.title,state:i.state,url:i.html_url,updated_at:i.updated_at,assignee:asg,raw:t});
+  }
+  window.__hq=out;
  }catch(e){window.__hq=null}
 }
 async function boot(){
