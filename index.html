@@ -4,145 +4,181 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3d2e">
-<title>المقر الافتراضي | Elaswany Studios</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>مقر Elaswany Studios</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{--g:#0f3d2e;--g2:#165a43;--iv:#f6f0e1;--iv2:#efe6cf;--au:#c9a96a;--au2:#a8863f;--ink:#1c2a24;--mut:#6b756f;--ok:#2e8b57;--wn:#d99a1f;--bd:#c0392b;--card:#fffdf6}
+:root{--g:#0f3d2e;--g2:#165a43;--iv:#f6f0e1;--iv2:#e9dfc3;--au:#c9a96a;--au2:#a8863f;--ink:#1c2a24;--mut:#6b756f;--ok:#2e8b57;--wn:#d99a1f;--bd:#c0392b;--wood:#d9b98a;--wood2:#c6a273}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--iv);color:var(--ink);font-family:Cairo,system-ui,sans-serif;font-size:15px;line-height:1.55}
-header{background:linear-gradient(160deg,var(--g),var(--g2));color:var(--iv);padding:14px 16px 16px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--au)}
-.brand{display:flex;align-items:center;gap:10px}
-.logo{font-family:Amiri,serif;font-size:26px;color:var(--au);border:2px solid var(--au);border-radius:10px;padding:0 9px;line-height:1.35;letter-spacing:1px}
-.brand h1{margin:0;font-size:16px;font-weight:800}.brand small{display:block;font-weight:400;opacity:.8;font-size:12px}
-#live{margin-inline-start:auto;font-size:11px;text-align:left;direction:ltr;opacity:.95;display:flex;align-items:center;gap:6px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block}.dot.s{background:var(--wn)}.dot.x{background:var(--bd)}.dot.i{background:#9aa39e}
-main{padding:14px 14px 96px;max-width:640px;margin:auto}
-nav{position:fixed;bottom:0;inset-inline:0;background:var(--g);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6;border-top:2px solid var(--au)}
-nav button{flex:1;background:none;border:0;color:var(--iv);font:600 12px Cairo;padding:6px 2px;opacity:.7;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px}
-nav button b{font-size:19px;font-weight:400}nav button.on{opacity:1;color:var(--au)}
-.view{display:none}.view.on{display:block}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.stat{background:var(--card);border:1px solid var(--iv2);border-radius:14px;padding:10px 6px;text-align:center}
-.stat b{display:block;font-size:24px;color:var(--g);font-weight:800}.stat span{font-size:11.5px;color:var(--mut)}
-h2{font-size:15px;margin:16px 2px 8px;color:var(--g);font-weight:800}
-.card{background:var(--card);border:1px solid var(--iv2);border-radius:14px;padding:11px 12px;margin-bottom:8px}
-.dept{display:flex;align-items:center;gap:10px;cursor:pointer}.dept .n{font-weight:800;flex:1}.dept .c{font-size:12px;color:var(--mut)}
-.emp{display:flex;gap:10px;align-items:flex-start}.emp .dot{margin-top:7px;flex:none}
-.emp .t{flex:1;min-width:0}.emp .nm{font-weight:600;font-size:14px}.emp .st{font-size:12px;color:var(--mut)}
+html,body{margin:0;height:100%;background:var(--g);color:var(--ink);font-family:Cairo,system-ui,sans-serif;font-size:15px;line-height:1.5;overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--iv)}
+header{background:linear-gradient(160deg,var(--g),var(--g2));color:var(--iv);padding:10px 14px;border-bottom:3px solid var(--au);display:flex;align-items:center;gap:10px;flex:none}
+.logo{font-family:Amiri,serif;font-size:21px;color:var(--au);border:2px solid var(--au);border-radius:9px;padding:0 8px;line-height:1.3}
+header h1{margin:0;font-size:14px;font-weight:800;flex:1;line-height:1.25}header h1 small{display:block;font-weight:600;opacity:.92;font-size:12.5px}
+.hb{background:none;border:1.5px solid var(--au);color:var(--au);border-radius:18px;padding:4px 12px;font:600 12px Cairo;min-height:34px}
+#live{font-size:11.5px;opacity:.95;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block;flex:none}.dot.s{background:var(--wn)}.dot.x{background:var(--bd)}.dot.i{background:#9aa39e}
+#banner:empty{display:none}#banner div{margin:8px 12px 0;padding:8px 12px;border-radius:12px;font-size:12.5px;background:#fdf1d6;border:1px solid #ecd28c}
+#banner .err{background:#f9dedb;border-color:#e3a69f}
+#stage{flex:1;position:relative;min-height:0}
+.screen{position:absolute;inset:0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}.screen.on{display:block}
+/* map */
+#map{padding:12px 12px 24px;background:radial-gradient(circle at 50% 0,#fffaf0,var(--iv))}
+.floor{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#d8cbab;border:4px solid var(--g);border-radius:16px;padding:10px;box-shadow:inset 0 0 0 2px var(--au)}
+.rm{border-radius:10px;padding:8px 8px 10px;min-height:128px;position:relative;border:2px solid rgba(15,61,46,.55);cursor:pointer;display:flex;flex-direction:column}
+.rm h3{margin:0 0 6px;font-size:13px;font-weight:800;color:var(--g)}
+.rm .n{font-size:11px;color:#3d4a44;margin-top:auto}
+.faces{display:flex;flex-wrap:wrap;gap:3px;direction:ltr;justify-content:flex-end}
+.faces img{width:32px;height:32px;border-radius:50%;border:2px solid #fffdf6;background:var(--g)}.faces img.off{opacity:.6;filter:grayscale(.3)}
+.c0{background:#e8d9b5}.c1{background:#cfe3d4}.c2{background:#f0d9c4}.c3{background:#d3dff0}.c4{background:#e6d3e8}.c5{background:#f2e4a8}
+.hint{font-size:12px;color:var(--mut);margin:10px 4px 0;text-align:center}
+.row{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;background:var(--g);color:var(--iv);border:0;border-radius:14px;padding:12px;font:800 14px Cairo;min-height:46px;border-bottom:3px solid var(--au)}.btn.sec{background:#fffdf6;color:var(--g);border:1.5px solid var(--g)}
+/* room carousel */
+#rooms{display:none;flex-direction:column;position:absolute;inset:0}#rooms.on{display:flex}
+#rbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--iv);flex:none}
+#rbar .t{flex:1;font-weight:800;color:var(--g);font-size:15px}
+#dots{display:flex;gap:5px;direction:rtl}#dots i{width:8px;height:8px;border-radius:50%;background:var(--iv2);display:block}#dots i.on{background:var(--g);width:20px;border-radius:5px}
+#car{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;min-height:0}
+#car::-webkit-scrollbar{display:none}
+.room{flex:none;width:100%;scroll-snap-align:start;overflow-y:auto;padding:10px 12px 90px;background:repeating-linear-gradient(90deg,var(--wood) 0 46px,var(--wood2) 46px 48px)}
+.sign{background:var(--g);color:var(--au);border:2px solid var(--au);border-radius:10px;padding:5px 12px;margin:0 auto 12px;width:max-content;max-width:100%;font-family:Amiri,serif;font-size:17px}
+.desks{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+.desk{background:#fffdf6;border-radius:14px;padding:10px 8px 8px;text-align:center;box-shadow:0 5px 0 #8f6b3c,0 8px 10px rgba(0,0,0,.18);position:relative;cursor:pointer}
+.desk .av{width:64px;height:64px;border-radius:50%;border:3px solid var(--au);background:var(--g);display:block;margin:0 auto 4px}
+.desk.off .av{opacity:.68;filter:grayscale(.32)}
+.desk .nm{font-weight:800;font-size:13px;line-height:1.25}.desk .rl{font-size:11px;color:var(--mut);line-height:1.25}
+.bub{margin-top:6px;background:var(--iv);border:1px solid var(--iv2);border-radius:10px;padding:4px 6px;font-size:11.5px;line-height:1.35;color:#33403a;min-height:34px;display:flex;align-items:center;justify-content:center}
+.desk .st{position:absolute;top:8px;inset-inline-start:8px}
+.badge{position:absolute;top:4px;inset-inline-end:6px;background:var(--bd);color:#fff;border-radius:10px;font-size:11px;font-weight:800;padding:0 7px}
+/* sheet */
+#shade{position:fixed;inset:0;background:rgba(10,30,22,.45);display:none;z-index:20}#shade.on{display:block}
+#sheet{position:fixed;inset-inline:0;bottom:0;height:78dvh;background:#fffdf6;border-radius:20px 20px 0 0;z-index:21;transform:translateY(105%);transition:transform .28s ease;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.3);border-top:3px solid var(--au)}
+#sheet.on{transform:none}
+#sh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--iv2);flex:none}
+#sh img{width:44px;height:44px;border-radius:50%;border:2px solid var(--au);background:var(--g)}
+#sh .w{flex:1;min-width:0}#sh b{display:block;font-size:14px}#sh span{font-size:11.5px;color:var(--mut)}
+#sh button{background:none;border:0;font-size:22px;color:var(--mut);min-width:40px;min-height:40px}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f4ecd6}
+.m{max-width:84%;padding:8px 11px;border-radius:14px;font-size:14px;white-space:pre-wrap;word-break:break-word;position:relative}
+.m.me{align-self:flex-start;background:var(--g);color:var(--iv);border-bottom-right-radius:4px}
+.m.them{align-self:flex-end;background:#fff;border:1px solid var(--iv2);border-bottom-left-radius:4px}
+.m .tk{display:block;font-size:11px;opacity:.75;margin-top:2px;text-align:left;direction:ltr}
+.m.sys{align-self:center;background:none;font-size:11.5px;color:var(--mut);padding:0}.m.sys.bad{color:var(--bd);font-weight:600}
+#empty{align-self:center;color:var(--mut);font-size:13px;text-align:center;padding:20px}
+#sf{padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--iv2);background:#fffdf6;flex:none}
+#sf .tip{font-size:11px;color:var(--mut);margin:0 4px 5px}
+#sf .in{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;font:16px Cairo;padding:10px 12px;border:1.5px solid var(--iv2);border-radius:18px;max-height:96px;min-height:44px;resize:none;background:#fff;color:var(--ink)}
+#go{background:var(--g);color:var(--au);border:0;border-radius:50%;width:46px;height:46px;font-size:20px;border-bottom:3px solid var(--au);flex:none}
+#sf label{font-size:12px;display:flex;gap:6px;align-items:center;margin:4px 4px 0;color:var(--mut)}
+/* tasks / settings panels */
+.pan{padding:12px 14px 30px}.pan h2{font-size:15px;color:var(--g);margin:4px 2px 10px}
+.card{background:#fffdf6;border:1px solid var(--iv2);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .tag{display:inline-block;font-size:11px;background:var(--iv2);color:var(--g);border-radius:20px;padding:1px 9px;margin-inline-end:4px}
-.tag.done{background:#d8efe2;color:#1d6b43}.tag.work{background:#fbeccb;color:#8a5d00}.tag.new{background:#e4e8ff;color:#2f3f9e}.tag.blk{background:#f7d9d5;color:#932b1f}
-.task .tt{font-weight:800}.task .bd{font-size:13px;color:var(--mut);white-space:pre-wrap;word-break:break-word}.task .res{margin-top:6px;padding:8px 10px;background:#eef6f0;border-inline-start:3px solid var(--ok);border-radius:8px;font-size:13px;white-space:pre-wrap;word-break:break-word}
-label{display:block;font-weight:600;font-size:13px;margin:12px 2px 4px}
-input,select,textarea{width:100%;font:16px Cairo;padding:12px;border:1.5px solid var(--iv2);border-radius:12px;background:#fff;color:var(--ink)}
-textarea{min-height:110px;resize:vertical}
-.btn{width:100%;margin-top:16px;background:var(--g);color:var(--iv);border:0;border-radius:14px;padding:14px;font:800 16px Cairo;min-height:50px;border-bottom:3px solid var(--au)}
-.btn.sec{background:var(--card);color:var(--g);border:1.5px solid var(--g)}.btn:disabled{opacity:.5}
-.note{font-size:12.5px;color:var(--mut);margin:8px 2px}.warn{background:#fdf1d6;border:1px solid #ecd28c;border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:10px}
-.err{background:#f9dedb;border:1px solid #e3a69f}.ok{background:#dcf1e4;border-color:#9fd1b3}
-.row{display:flex;gap:8px}.row>*{flex:1}
-.refresh{float:left;background:none;border:1.5px solid var(--g);color:var(--g);border-radius:20px;padding:3px 12px;font:600 12px Cairo}
-a{color:var(--g2)}
+.tag.done{background:#d8efe2;color:#1d6b43}.tag.work{background:#fbeccb;color:#8a5d00}.tag.new{background:#e4e8ff;color:#2f3f9e}
+.res{margin-top:6px;padding:8px 10px;background:#eef6f0;border-inline-start:3px solid var(--ok);border-radius:8px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+input[type=password]{width:100%;font:16px Cairo;padding:12px;border:1.5px solid var(--iv2);border-radius:12px}
+.note{font-size:12.5px;color:var(--mut);margin:8px 2px}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">TeN</div><h1>المقر الافتراضي<small>Elaswany Studios</small></h1>
-<div id="live"><span class="dot i" id="ld"></span><span id="lt">جارٍ التحميل</span></div></div></header>
-<main>
+<div id="app">
+<header><div class="logo">TeN</div><h1>مقر Elaswany Studios<small>كلّم أي موظف من مكانه</small></h1><div id="live"><span class="dot i" id="ld"></span><span id="lt">...</span></div><button class="hb" id="gear">⚙</button></header>
 <div id="banner"></div>
-<section class="view on" id="v-home">
- <div class="stats"><div class="stat"><b id="s1">–</b><span>موظف شغّال الآن</span></div><div class="stat"><b id="s2">–</b><span>مهمة مفتوحة</span></div><div class="stat"><b id="s3">–</b><span>إجمالي الموظفين</span></div></div>
- <h2>الأقسام <button class="refresh" onclick="load(true)">تحديث</button></h2><div id="depts"></div>
- <h2>آخر المهام</h2><div id="recent"></div>
-</section>
-<section class="view" id="v-emp"><h2>الموظفون وحالتهم</h2><div id="emps"></div></section>
-<section class="view" id="v-tasks"><h2>المهام <button class="refresh" onclick="load(true)">تحديث</button></h2><div id="tasks"></div></section>
-<section class="view" id="v-new">
- <h2>تكليف جديد</h2>
- <div id="formmsg"></div>
- <label>عنوان المهمة</label><input id="f-title" maxlength="120" placeholder="مثال: راجع تقرير حلقة بكرة">
- <label>التفاصيل</label><textarea id="f-body" placeholder="اكتب المطلوب بالظبط"></textarea>
- <div class="row"><div><label>القسم</label><select id="f-dept"></select></div><div><label>الأولوية</label><select id="f-pri"><option>عادية</option><option>عاجلة</option><option>مهمة</option></select></div></div>
- <label>الموظف (اختياري)</label><select id="f-emp"><option value="">المدير يوزّع</option></select>
- <button class="btn" id="f-go" onclick="submitTask()">أرسل المهمة</button>
- <p class="note" id="f-note"></p>
- <button class="btn sec" onclick="openCfg()">⚙ إعداد الإرسال بضغطة واحدة</button>
- <div id="cfg" style="display:none">
-  <p class="note">لإرسال المهمة من الصفحة مباشرة، ضيف مفتاح GitHub مخصص للمقر (يتخزن على موبايلك بس، مش بيتبعت لأي حد غير GitHub). من GitHub: Settings ← Developer settings ← Fine-grained tokens ← اختار مستودع <b>elaswany-hq</b> فقط ← Issues: Read and write.</p>
-  <input id="f-tok" type="password" placeholder="github_pat_..." autocomplete="off">
-  <div class="row"><button class="btn sec" onclick="saveTok()">حفظ</button><button class="btn sec" onclick="clearTok()">مسح</button></div>
- </div>
-</section>
-</main>
-<nav>
- <button class="on" data-v="home"><b>◈</b>الرئيسية</button>
- <button data-v="emp"><b>☰</b>الموظفون</button>
- <button data-v="tasks"><b>✓</b>المهام</button>
- <button data-v="new"><b>＋</b>تكليف</button>
-</nav>
+<div id="stage">
+ <div class="screen on" id="map"></div>
+ <div id="rooms"><div id="rbar"><button class="hb" style="color:var(--g);border-color:var(--g)" onclick="showMap()">◂ الخريطة</button><div class="t" id="rname"></div><div id="dots"></div></div><div id="car"></div></div>
+ <div class="screen" id="tasks"><div class="pan"><h2>المهام الرسمية</h2><div id="tlist"></div><button class="btn sec" style="width:100%" onclick="showMap()">رجوع للخريطة</button></div></div>
+ <div class="screen" id="cfg"><div class="pan"><h2>إعداد الإرسال بضغطة واحدة</h2><p class="note">لو فيه رابط خدمة إرسال، الصفحة بتبعتلها الرسالة وهي اللي بتوصلها لـGitHub، ومفيش أي سر على الموبايل. من غير خدمة ولا مفتاح، زرار الإرسال بيفتح GitHub والرسالة جاهزة وتضغط «Submit new issue».</p><input id="svc" type="url" placeholder="https://hq-send.onrender.com" autocomplete="off" style="margin-bottom:8px"><input id="tok" type="password" placeholder="github_pat_... (اختياري)" autocomplete="off"><div class="row"><button class="btn" onclick="saveTok()">حفظ</button><button class="btn sec" onclick="clearTok()">مسح</button></div><p class="note" id="tokst"></p><button class="btn sec" style="width:100%;margin-top:14px" onclick="showMap()">رجوع للخريطة</button></div></div>
+</div>
+</div>
+<div id="shade" onclick="closeChat()"></div>
+<div id="sheet"><div id="sh"><img id="sav" alt=""><div class="w"><b id="snm"></b><span id="srl"></span></div><button onclick="closeChat()">✕</button></div><div id="msgs"></div>
+<div id="sf"><p class="tip">الرسايل بتوصل خلال دقايق، مش لحظيًا. لو مستعجل ابعتها على واتساب.</p><div class="in"><textarea id="txt" rows="1" placeholder="اكتب للموظف..."></textarea><button id="go" onclick="send()">➤</button></div><label><input type="checkbox" id="ist"> كمهمة رسمية</label></div></div>
+<script src="faces.js"></script>
 <script>
-const OWN='ahmedelaswany774-maker',REPO='elaswany-hq',API='https://api.github.com/repos/'+OWN+'/'+REPO;
+const OWN='ahmedelaswany774-maker',SEC='ahmedadelmiedo-hub',REPO='elaswany-hq',API='https://api.github.com/repos/'+OWN+'/'+REPO;
+const API_BASE=''; // خدمة الإرسال (Render). سيبها فاضية لحد ما الرابط يوصل.
+const AUTH=[OWN,SEC],ROOMS=['الإدارة التنفيذية','الإنتاج الإبداعي','القنوات والنشر','التقنية والأنظمة','الجودة والمراجعة','النمو والعملاء'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,TASKS=[],lastOK=0;
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0)});
-function ago(iso){if(!iso)return 'غير معروف';const m=Math.round((Date.now()-new Date(iso))/60000);if(m<1)return 'الآن';if(m<60)return 'من '+m+' د';const h=Math.round(m/60);if(h<24)return 'من '+h+' س';return 'من '+Math.round(h/24)+' يوم'}
-function when(iso){if(!iso)return '';return new Date(iso).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',weekday:'short',hour:'numeric',minute:'2-digit'})}
+let S=null,ISS=[],CM={},lastOK=0,cur=null,curRoom=0,PEND=JSON.parse(localStorage.getItem('hqpend')||'[]'),SEEN=JSON.parse(localStorage.getItem('hqseen')||'{}');
+const face=id=>(window.FACES&&FACES[id])||'';
+function ago(iso){if(!iso)return 'غير معروف';const m=Math.round((Date.now()-new Date(iso))/60000);if(m<1)return 'الآن';if(m<60)return 'من '+m+' د';const h=Math.round(m/60);return h<24?'من '+h+' س':'من '+Math.round(h/24)+' يوم'}
+function tm(iso){return new Date(iso).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'})}
 function hdr(){const t=localStorage.getItem('hqtok');const h={Accept:'application/vnd.github+json'};if(t)h.Authorization='Bearer '+t;return h}
-function parseTask(body){const g=k=>{const m=(body||'').match(new RegExp('^'+k+':\\s*(.*)$','m'));return m?m[1].trim():''};return{dept:g('القسم'),emp:g('الموظف'),pri:g('الأولوية'),det:(body||'').split('\n---\n')[1]||''}}
-async function load(manual){
+async function api(p){const r=await fetch(API+p,{headers:hdr(),cache:'no-cache'});if(r.status===403||r.status===429)throw new Error('حد طلبات GitHub خلص مؤقتًا. جرّب بعد شوية.');if(!r.ok)throw new Error('تعذّر الاتصال ('+r.status+')');return r.json()}
+function banner(m,bad){$('banner').innerHTML=m?'<div class="'+(bad?'err':'')+'">'+esc(m)+'</div>':''}
+async function load(){
  try{
-  const [ir,cr]=await Promise.all([fetch(API+'/issues?state=all&per_page=50&creator='+OWN,{headers:hdr(),cache:'no-cache'}),fetch(API+'/issues/comments?sort=created&direction=desc&per_page=100',{headers:hdr(),cache:'no-cache'})]);
-  if(ir.status===403||cr.status===403){throw new Error('حد الطلبات من GitHub خلص مؤقتًا. جرّب بعد شوية أو ضيف مفتاح من ⚙ في صفحة التكليف.')}
-  if(!ir.ok||!cr.ok)throw new Error('تعذّر الاتصال بالمصدر ('+ir.status+'/'+cr.status+')');
-  const issues=await ir.json(),comments=await cr.json();
-  S=null;const byIssue={};
-  for(const c of comments){if(c.user.login!==OWN)continue;const b=c.body||'';
-   if(!S&&b.startsWith('HQSTATE')){try{S=JSON.parse(b.slice(7).trim())}catch(e){}}
-   else if(b.startsWith('HQTASK')){const n=+c.issue_url.split('/').pop();(byIssue[n]=byIssue[n]||[]).push(c)}}
-  TASKS=issues.filter(i=>!i.pull_request&&i.user.login===OWN&&(i.body||'').includes('HQ-TASK')).map(i=>{const p=parseTask(i.body);const cs=byIssue[i.number]||[];const last=cs[0];let st='new',res='',emp=p.emp;
-   if(last){const m=last.body.match(/^status:\s*(\w+)/m);st=m?m[1]:'working';const a=last.body.match(/^assignee:\s*(.+)$/m);if(a)emp=a[1].trim();res=last.body.split('\n').filter((l,ix)=>ix>0&&!/^(status|assignee):/.test(l)).join('\n').trim()}
-   return{n:i.number,title:i.title.replace(/^\[HQ\]\s*/,''),dept:p.dept,emp,pri:p.pri,det:p.det.trim(),st,res,at:i.created_at,upd:last?last.created_at:i.created_at,url:i.html_url}});
+  const iss=await api('/issues?state=all&per_page=100&sort=updated&direction=desc');
+  ISS=iss.filter(i=>!i.pull_request&&AUTH.includes(i.user.login)||i.number===1);
+  const st=ISS.find(i=>i.number===1);
+  if(st&&st.comments>0){const c=await api('/issues/1/comments?per_page=1&page='+st.comments);const b=(c[0]&&c[0].body)||'';if(c[0]&&c[0].user.login===OWN&&b.startsWith('HQSTATE')){try{S=JSON.parse(b.slice(7).trim())}catch(e){}}}
+  const need=ISS.filter(i=>i.number>1&&i.comments>0&&(!CM[i.number]||CM[i.number].u!==i.updated_at));
+  await Promise.all(need.slice(0,30).map(async i=>{const c=await api('/issues/'+i.number+'/comments?per_page=100');CM[i.number]={u:i.updated_at,c:c.filter(x=>AUTH.includes(x.user.login))}}));
   lastOK=Date.now();render();
- }catch(e){banner(e.message||'خطأ',true);if(manual)$('lt').textContent='فشل'}
+ }catch(e){banner(e.message,true)}
 }
-function banner(m,bad){$('banner').innerHTML=m?'<div class="warn '+(bad?'err':'')+'">'+esc(m)+'</div>':''}
-const STL={new:['جديدة','new'],received:['استُلمت','new'],working:['قيد التنفيذ','work'],done:['اتنفذت','done'],blocked:['متعطلة','blk']};
+function agents(){return S?S.agents:[]}
+function chats(id){ // messages for employee id
+ const out=[];for(const i of ISS){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);if(!m||m[1]!==id||!AUTH.includes(i.user.login))continue;
+  const body=((i.body||'').split('\n---\n')[1]||'').trim();const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQCHAT'));
+  out.push({n:i.number,at:i.created_at,text:body,cs})}
+ return out.sort((a,b)=>new Date(a.at)-new Date(b.at))}
+function replyText(b){return b.split('\n').slice(1).filter(l=>!/^status:/.test(l)).join('\n').trim()}
+function unread(id){let n=0;const seen=SEEN[id]||0;for(const m of chats(id))for(const c of m.cs){if(replyText(c.body)&&new Date(c.created_at)>seen)n++}return n}
 function render(){
- banner('');const a=S?S.agents:[];
+ const a=agents();banner('');
  const age=S?(Date.now()-new Date(S.at))/60000:null;
- const live=$('lt'),ld=$('ld');
- if(!S){live.textContent='مفيش حالة منشورة';ld.className='dot x';banner('لسه مفيش تحديث حالة من الموظفين. المهام الجديدة بتتسجل برضه.',true)}
- else{live.textContent='الحالة '+ago(S.at);ld.className='dot'+(age>25?' x':age>12?' s':'');if(age>25)banner('آخر تحديث للحالة قديم ('+ago(S.at)+'). الأرقام ممكن تكون متأخرة.',true)}
- const open=TASKS.filter(t=>t.st!=='done');
- $('s1').textContent=a.filter(x=>x.status==='active').length;$('s2').textContent=open.length;$('s3').textContent=a.length;
- const depts=[...new Set(a.map(x=>x.dept))];
- const dsel=$('f-dept'),cur=dsel.value;dsel.innerHTML='<option value="">المدير يختار</option>'+depts.map(d=>'<option>'+esc(d)+'</option>').join('');dsel.value=cur;fillEmp();
- $('depts').innerHTML=depts.map(d=>{const m=a.filter(x=>x.dept===d),act=m.filter(x=>x.status==='active').length;return '<div class="card dept" onclick="pickDept(\''+esc(d).replace(/'/g,'')+'\')"><span class="dot '+(act?'':'i')+'"></span><span class="n">'+esc(d)+'</span><span class="c">'+m.length+' موظف · '+act+' شغّال</span></div>'}).join('')||'<div class="note">لا بيانات</div>';
- $('recent').innerHTML=taskHtml(TASKS.slice(0,3))||'<div class="note">لسه مفيش مهام. اكتب أول تكليف من تبويب «تكليف».</div>';
- $('tasks').innerHTML=taskHtml(TASKS)||'<div class="note">لسه مفيش مهام.</div>';
- $('emps').innerHTML=depts.map(d=>'<h2>'+esc(d)+'</h2>'+a.filter(x=>x.dept===d).map(x=>{const op=TASKS.filter(t=>t.st!=='done'&&t.emp===x.name).length;return '<div class="card emp"><span class="dot '+(x.status==='active'?'':x.status==='waiting'?'s':'i')+'"></span><div class="t"><div class="nm">'+esc(x.name)+'</div><div class="st">'+({active:'شغّال',waiting:'منتظر موعده',idle:'خامل'}[x.status]||'')+' · آخر نشاط '+ago(x.last)+(x.next?' · أقرب موعد '+esc(when(x.next)):'')+'</div>'+(op?'<span class="tag work">'+op+' مهمة مفتوحة</span>':'')+(x.todos&&x.todos.length?x.todos.map(t=>'<div class="st">• '+esc(t)+'</div>').join(''):'')+'</div></div>'}).join('')).join('')||'<div class="note">لا بيانات</div>';
+ if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');if(age>25)banner('آخر تحديث للحالة قديم ('+ago(S.at)+'). الأرقام ممكن تكون متأخرة.',true)}
+ $('map').innerHTML='<div class="floor">'+ROOMS.map((r,k)=>{const m=a.filter(x=>x.room===r),on=m.filter(x=>x.status==='active').length;return '<div class="rm c'+k+'" onclick="enter('+k+')"><h3>'+esc(r)+'</h3><div class="faces">'+m.map(x=>'<img class="'+(x.status==='idle'?'off':'')+'" src="'+face(x.id)+'" alt="">').join('')+'</div><div class="n">'+m.length+' موظف · '+on+' شغّال</div></div>'}).join('')+'</div><div class="hint">اضغط أي غرفة وادخلها، واسحب يمين وشمال بين الغرف.</div><div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button></div>';
+ $('car').innerHTML=ROOMS.map((r,k)=>'<div class="room"><div class="sign">'+esc(r)+'</div><div class="desks">'+a.filter(x=>x.room===r).map(x=>deskHtml(x)).join('')+'</div></div>').join('');
+ $('car').onscroll=dots;dots();
+ if(cur)drawChat();
+ drawTasks();
 }
-function taskHtml(l){return l.map(t=>{const s=STL[t.st]||STL.working;return '<div class="card task"><div class="tt">'+esc(t.title)+'</div><div style="margin:4px 0"><span class="tag '+s[1]+'">'+s[0]+'</span>'+(t.dept?'<span class="tag">'+esc(t.dept)+'</span>':'')+(t.emp?'<span class="tag">'+esc(t.emp)+'</span>':'')+(t.pri&&t.pri!=='عادية'?'<span class="tag blk">'+esc(t.pri)+'</span>':'')+'</div>'+(t.det?'<div class="bd">'+esc(t.det.slice(0,300))+'</div>':'')+(t.res?'<div class="res">'+esc(t.res.slice(0,1200))+'</div>':'')+'<div class="st" style="font-size:11.5px;color:var(--mut);margin-top:6px">#'+t.n+' · اتكلّفت '+ago(t.at)+'</div></div>'}).join('')}
-function pickDept(d){document.querySelector('nav [data-v=new]').click();$('f-dept').value=d;fillEmp()}
-$('f-dept').onchange=fillEmp;
-function fillEmp(){const d=$('f-dept').value,e=$('f-emp');const cur=e.value;e.innerHTML='<option value="">المدير يوزّع</option>'+(S?S.agents:[]).filter(x=>!d||x.dept===d).map(x=>'<option>'+esc(x.name)+'</option>').join('');e.value=cur}
-function openCfg(){const c=$('cfg');c.style.display=c.style.display==='none'?'block':'none'}
-function saveTok(){const v=$('f-tok').value.trim();if(v){localStorage.setItem('hqtok',v);$('f-tok').value='';note();load()}}
-function clearTok(){localStorage.removeItem('hqtok');note();load()}
-function note(){$('f-note').textContent=localStorage.getItem('hqtok')?'الإرسال المباشر شغّال: المهمة بتتسجل على طول.':'من غير مفتاح: الزرار بيفتح GitHub بالمهمة جاهزة وانت بتضغط «Submit new issue» (لازم تكون داخل GitHub على موبايلك).'}
-function setMsg(m,c){$('formmsg').innerHTML=m?'<div class="warn '+(c||'')+'">'+m+'</div>':''}
-async function submitTask(){
- const title=$('f-title').value.trim(),det=$('f-body').value.trim();if(!title||!det){setMsg('اكتب العنوان والتفاصيل.','err');return}
- const body='HQ-TASK\nالقسم: '+$('f-dept').value+'\nالموظف: '+$('f-emp').value+'\nالأولوية: '+$('f-pri').value+'\n---\n'+det;
- const t=localStorage.getItem('hqtok');
- if(!t){window.open('https://github.com/'+OWN+'/'+REPO+'/issues/new?title='+encodeURIComponent('[HQ] '+title)+'&body='+encodeURIComponent(body),'_blank');setMsg('اتفتحت صفحة GitHub. اضغط «Submit new issue» وارجع هنا.');return}
- $('f-go').disabled=true;
- try{const r=await fetch(API+'/issues',{method:'POST',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({title:'[HQ] '+title,body})});
-  if(!r.ok)throw new Error(r.status===401||r.status===403||r.status===404?'المفتاح مش شغّال أو صلاحيته ناقصة ('+r.status+').':'فشل الإرسال ('+r.status+')');
-  const j=await r.json();setMsg('اتسجلت المهمة #'+j.number+'. المدير هيستلمها خلال دقائق وهتلاقي حالتها في «المهام».','ok');$('f-title').value='';$('f-body').value='';load();
- }catch(e){setMsg(esc(e.message),'err')}finally{$('f-go').disabled=false}
+function deskHtml(x){const off=x.status==='idle',u=unread(x.id);const now=x.now&&x.now.length?x.now[0]:(x.status==='active'?'شغّال دلوقتي':x.status==='waiting'?'مستني موعده'+(x.next?' '+new Date(x.next).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}):''):'مستني مهمة');
+ return '<div class="desk'+(off?' off':'')+'" onclick="openChat(\''+x.id+'\')"><span class="dot st '+(x.status==='active'?'':x.status==='waiting'?'s':'i')+'"></span>'+(u?'<span class="badge">'+u+'</span>':'')+'<img class="av" src="'+face(x.id)+'" alt=""><div class="nm">'+esc(x.name)+'</div><div class="rl">'+esc(x.role)+'</div><div class="bub">'+esc(now)+'</div></div>'}
+function dots(){const c=$('car'),w=c.clientWidth||1,k=Math.max(0,Math.min(5,Math.round(Math.abs(c.scrollLeft)/w)));curRoom=k;$('dots').innerHTML=ROOMS.map((_,i)=>'<i class="'+(i===k?'on':'')+'"></i>').join('');$('rname').textContent=ROOMS[k]}
+function scr(n){['map','tasks','cfg'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
+function showMap(){scr('map')}
+function showTasks(){scr('tasks')}
+function enter(k){['map','tasks','cfg'].forEach(s=>$(s).classList.remove('on'));$('rooms').classList.add('on');requestAnimationFrame(()=>{const r=$('car').children[k];if(r)r.scrollIntoView({inline:'start',block:'nearest'});dots()})}
+$('gear').onclick=()=>{scr('cfg');tokst()};
+function tokst(){const v=localStorage.getItem('hqsvc'),t=localStorage.getItem('hqtok');$('svc').value=v||'';$('tokst').textContent=v?'الإرسال بضغطة واحدة شغّال عن طريق الخدمة.':t?'الإرسال المباشر شغّال بالمفتاح.':'الإرسال حاليًا بيفتح GitHub وتضغط Submit. خدمة الإرسال أو المفتاح بيخلّوه بضغطة واحدة.'}
+function saveTok(){const sv=$('svc').value.trim(),v=$('tok').value.trim();if(sv)localStorage.setItem('hqsvc',sv.replace(/\/$/,''));else localStorage.removeItem('hqsvc');if(v)localStorage.setItem('hqtok',v);$('tok').value='';tokst();load()}
+function clearTok(){localStorage.removeItem('hqtok');localStorage.removeItem('hqsvc');tokst()}
+function openChat(id){cur=id;SEEN[id]=Date.now();localStorage.setItem('hqseen',JSON.stringify(SEEN));const x=agents().find(a=>a.id===id);$('sav').src=face(id);$('snm').textContent=x.name;$('srl').textContent=x.role;$('shade').classList.add('on');$('sheet').classList.add('on');drawChat();load()}
+function closeChat(){cur=null;$('shade').classList.remove('on');$('sheet').classList.remove('on');render()}
+function drawChat(){
+ const x=agents().find(a=>a.id===cur);if(!x)return;const ms=chats(cur);let h='';
+ // drop pending that now exist
+ PEND=PEND.filter(p=>!ms.some(m=>m.text===p.text));localStorage.setItem('hqpend',JSON.stringify(PEND));
+ const items=[];ms.forEach(m=>{items.push({at:m.at,k:'me',text:m.text,seen:m.cs.length>0,late:m.cs.length===0&&Date.now()-new Date(m.at)>20*60000});m.cs.forEach(c=>{const t=replyText(c.body);const s=(c.body.match(/^status:\s*(\w+)/m)||[])[1];if(t)items.push({at:c.created_at,k:'them',text:t});else if(s)items.push({at:c.created_at,k:'sys',text:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[s]||s)})})});
+ PEND.filter(p=>p.id===cur).forEach(p=>items.push({at:new Date(p.at).toISOString(),k:'me',text:p.text,pend:true}));
+ items.sort((a,b)=>new Date(a.at)-new Date(b.at));
+ if(!items.length)h='<div id="empty">اكتب أول رسالة لـ'+esc(x.name)+'</div>';
+ h+=items.map(m=>{if(m.k==='sys')return '<div class="m sys">'+esc(m.text)+' · '+tm(m.at)+'</div>';
+  const tick=m.k==='me'?'<span class="tk">'+tm(m.at)+(m.pend?' · في انتظار تأكيدك على GitHub':m.seen?' ✓✓':' ✓')+'</span>':'<span class="tk">'+tm(m.at)+'</span>';
+  return '<div class="m '+m.k+'">'+esc(m.text)+tick+'</div>'+(m.late?'<div class="m sys bad">لسه ما وصلتش لـ'+esc(x.name)+'. لو مستعجل ابعتها على واتساب.</div>':'')}).join('');
+ const box=$('msgs'),nb=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.innerHTML=h;if(nb||true)box.scrollTop=box.scrollHeight;
 }
-note();load();setInterval(()=>{if(!document.hidden)load()},180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOK>60000)load()});
+async function send(){
+ const t=$('txt').value.trim();if(!t||!cur)return;const x=agents().find(a=>a.id===cur),task=$('ist').checked;
+ const title=task?'[HQ] '+t.slice(0,60):'[HQ-CHAT] '+cur+' | '+x.name;
+ const body=task?'HQ-TASK\nالقسم: '+x.room+'\nالموظف: '+x.name+'\nالأولوية: عادية\n---\n'+t:'HQ-CHAT\nإلى: '+x.name+'\n---\n'+t;
+ const tok=localStorage.getItem('hqtok'),svc=(localStorage.getItem('hqsvc')||API_BASE||'').replace(/\/$/,'');$('txt').value='';
+ if(!tok&&!svc){PEND.push({id:cur,text:t,at:Date.now()});localStorage.setItem('hqpend',JSON.stringify(PEND));drawChat();window.open('https://github.com/'+OWN+'/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body),'_blank');return}
+ PEND.push({id:cur,text:t,at:Date.now()});drawChat();
+ try{const url=svc?svc+'/api/issue':(API+'/issues');const r=await fetch(url,{method:'POST',headers:svc?{'Content-Type':'application/json'}:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({title,body})});if(!r.ok)throw new Error(r.status);await load()}catch(e){banner('فشل الإرسال ('+e.message+'). اتأكد من إعدادات الإرسال في ⚙.',true)}
+}
+function drawTasks(){
+ const T=ISS.filter(i=>i.number>1&&(i.body||'').startsWith('HQ-TASK')).map(i=>{const b=i.body,g=k=>{const m=b.match(new RegExp('^'+k+':\\s*(.*)$','m'));return m?m[1].trim():''};const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQTASK')||(c.body||'').startsWith('HQCHAT'));const last=cs[0]?cs[cs.length-1]:null;let st='new',res='';if(last){const m=last.body.match(/^status:\s*(\w+)/m);st=m?m[1]:'working';res=last.body.split('\n').filter((l,ix)=>ix>0&&!/^(status|assignee):/.test(l)).join('\n').trim()}return{n:i.number,title:i.title.replace(/^\[HQ\]\s*/,''),emp:g('الموظف'),st,res,at:i.created_at}});
+ const L={new:['اتسجلت','new'],received:['اتسجلت','new'],delivered:['وصلت للموظف','work'],working:['شغال عليها','work'],done:['اتنفذت','done']};
+ $('tlist').innerHTML=T.map(t=>{const s=L[t.st]||L.working;return '<div class="card"><b>'+esc(t.title)+'</b><div style="margin:4px 0"><span class="tag '+s[1]+'">'+s[0]+'</span>'+(t.emp?'<span class="tag">'+esc(t.emp)+'</span>':'')+'</div>'+(t.res?'<div class="res">'+esc(t.res.slice(0,900))+'</div>':'')+'<div class="note">#'+t.n+' · '+ago(t.at)+'</div></div>'}).join('')||'<div class="note">لسه مفيش مهام.</div>'}
+$('txt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(96,e.target.scrollHeight)+'px'});
+load();setInterval(()=>{if(!document.hidden)load()},cur?30000:90000);setInterval(()=>{if(cur&&!document.hidden)load()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOK>45000)load()});
 </script>
 </body></html>
