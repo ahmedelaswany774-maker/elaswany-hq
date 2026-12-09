@@ -188,8 +188,10 @@ function roomPanel(d){
  if(!all){el.innerHTML='<b>'+DEPTS[d][0]+'</b><div class="none">غير محدد — مش قادر أجيب المهام دلوقتي</div>';room.appendChild(el);return}
  const mine=all.filter(t=>mem.some(m=>{const s2=(t.assignee||'')+' '+(t.title||'');return (m.name&&s2.indexOf(m.name)>=0)||(m.id&&s2.indexOf(m.id)>=0)}));
  const open=mine.filter(t=>t.state!=='closed');
- el.innerHTML='<b>'+DEPTS[d][0]+'</b><div>'+ar(mem.length)+' موظف · مهام مفتوحة: '+(open.length?ar(open.length):'٠')+'</div>'+
-  (open.length?'<ul>'+open.slice(0,4).map(t=>'<li>#'+t.number+' '+esc2((t.assignee||'').split('/').pop().trim()||'غير محدد')+' — '+esc2((t.raw||t.title).slice(0,34))+'</li>').join('')+'</ul>':'<div class="none">مفيش مهام مسجّلة للقسم</div>');
+ /* الخدمة بترجّع آخر ١٠ تذاكر بس، فالصفر هنا مش قياس: نكتب «—» بدل ما نكدب */
+ const partial=all.length<5;
+ el.innerHTML='<b>'+DEPTS[d][0]+'</b><div>'+ar(mem.length)+' موظف · مهام مفتوحة: '+(open.length?ar(open.length):(partial?'—':'٠'))+'</div>'+
+  (open.length?'<ul>'+open.slice(0,4).map(t=>'<li>#'+t.number+' '+esc2((t.assignee||'').split('/').pop().trim()||'غير محدد')+' — '+esc2((t.raw||t.title).slice(0,34))+'</li>').join('')+'</ul>':'<div class="none">'+(partial?'غير محدد — قايمة المهام اللي وصلتني ناقصة':'مفيش مهام مسجّلة للقسم')+'</div>');
  room.appendChild(el);
 }
 B.addEventListener('click',e=>{
