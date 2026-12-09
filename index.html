@@ -253,8 +253,20 @@ async function loadChat(full){
   cm.scrollTop=cm.scrollHeight;
  }catch(e){
   const code=String(e.message||e);
-  if(/429/.test(code)){window.__backoff=window.__backoff?Math.min(window.__backoff*2,60):15;
-   if(!cm.querySelector('#busy')){const w=document.createElement('div');w.className='sys';w.id='busy';w.textContent='الخدمة مشغولة دلوقتي — بحاول تاني بعد '+window.__backoff+' ثانية';cm.appendChild(w)}}
+  if(/429/.test(code)){
+   window.__backoff=window.__backoff?Math.min(window.__backoff*2,60):15;
+   let fb=null;
+   try{fb=await loadChatViaGitHub(id)}catch(_){fb=null}
+   if(fb&&fb.msgs&&fb.msgs.length){
+    window.__mine={nums:fb.nums,msgs:fb.msgs};
+    const ms=fb.msgs.slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
+    cm.innerHTML=ms.map(m=>m.k==='me'?'<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>':'<div class="sys">'+esc2(m.t)+'</div>').join('');
+    cm.scrollTop=cm.scrollHeight;
+   } else if(!cm.querySelector('#busy')){
+    const w=document.createElement('div');w.className='sys';w.id='busy';
+    w.textContent='الخدمة مشغولة دلوقتي — بحاول تاني بعد '+window.__backoff+' ثانية';cm.appendChild(w)
+   }
+  }
   else {const w=document.createElement('div');w.className='sys';w.id='busy';w.textContent='الشات واقف مؤقتًا — بحاول تاني';cm.appendChild(w);cm.scrollTop=cm.scrollHeight}
  }
  schedule();
@@ -288,6 +300,30 @@ document.getElementById('cf').onsubmit=e=>{
 /* ===== live data ===== */
 const SVC='https://hq-issue-api.onrender.com';
 async function jget(p){const r=await fetch(SVC+p,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);return r.json()}
+
+/* ===== fallback: read the thread straight from GitHub when the service rate-limits us =====
+   Anonymous GitHub API = 60 requests/hour per IP, so the fallback is throttled to once a
+   minute (window.__ghAt). Each run costs 2 calls: list + comments of the newest thread. */
+const GH='https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq';
+async function ghJson(p){const r=await fetch(GH+p,{cache:'no-cache'});if(!r.ok)throw new Error('gh '+r.status);return r.json()}
+async function loadChatViaGitHub(id){
+ if(window.__ghAt&&Date.now()-window.__ghAt<60000)return null;   // throttle: once a minute
+ window.__ghAt=Date.now();
+ const list=await ghJson('/issues?state=all&per_page=100');
+ const mine=list.filter(x=>(x.title||'').indexOf('[HQ-CHAT] '+id)===0);
+ if(!mine.length)return {nums:[],msgs:[]};
+ const it=mine[0];
+ const raw=it.body||'';const b=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
+ const out=[{at:it.created_at||'',k:'me',t:(b||'').trim()}];
+ const cs=await ghJson('/issues/'+it.number+'/comments?per_page=100');
+ cs.forEach(c=>{const cb=c.body||'';if(!/^HQ-?CHAT/.test(cb))return;
+  const t=cb.split('\n').slice(1).filter(l=>l.indexOf('status:')!==0).join('\n').trim();
+  const st=(cb.match(/^status:\s*(\w+)/m)||[])[1]||'';
+  if(t)out.push({at:c.created_at||'',k:'them',t});
+  else if(st)out.push({at:c.created_at||'',k:'sys',t:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[st]||st)})});
+ return {nums:[it.number],msgs:out};
+}
+
 let ISS=[],BODIES={};
 function short(n){const w=String(n||'').trim().split(/\s+/);return w.slice(0,2).join(' ')}
 function numsFor(p){
