@@ -186,6 +186,7 @@ function chat(i){
  document.getElementById('cr').textContent=p[1]+' · '+DEPTS[S[i].d][0];
  C.hidden=false;document.getElementById('ci').focus();
  cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
+  renderTasks(p);
  window.__mine=null;window.__backoff=0;
  loadChat(true);
 }
