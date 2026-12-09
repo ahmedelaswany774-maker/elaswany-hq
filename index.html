@@ -150,7 +150,7 @@ input[type=password]{width:100%;font:16px Cairo;padding:12px;border:1.5px solid 
 </head>
 <body>
 <div id="app">
-<header><div class="logo">TeN</div><h1>مقر Elaswany Studios<small>كلّم أي موظف من مكانه</small></h1><div id="cnt">٢٦ موظف</div><div id="live"><span class="dot i" id="ld"></span><span id="lt">...</span></div><button class="hb" id="rf" onclick="load()" title="تحديث">↻</button><button class="hb" id="gear">⚙</button></header>
+<header><div class="logo">TeN</div><h1>مقر Elaswany Studios<small>كلّم أي موظف</small></h1><div id="cnt">٢٦ موظف</div><div id="live"><span class="dot i" id="ld"></span><span id="lt">...</span></div><button class="hb" id="rf" onclick="load()" title="تحديث">↻</button><button class="hb" id="gear">⚙</button></header>
 <div id="banner"></div>
 <div id="stage">
  <div class="screen on" id="map"></div>
@@ -230,7 +230,7 @@ function unread(id){let n=0;const seen=SEEN[id]||0;for(const m of chats(id))for(
 function render(){
  const a=agents();
  const age=S?(Date.now()-new Date(S.at))/60000:null;
- if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');if(age>10)banner('آخر تحديث للحالة '+ago(S.at)+' — الأرقام ممكن تكون متأخرة.',true)}
+ if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');}
  if(!S){$('map').innerHTML='<div class="note" style="padding:60px 24px;text-align:center;font-size:16px;line-height:1.9">مش قادر أجيب بيانات المقر دلوقتي.<br>بحاول تاني لوحدي — استنى لحظة.</div>'}else{drawCompany()}
 
  if(cur)drawChat();
