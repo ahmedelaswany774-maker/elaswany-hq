@@ -266,23 +266,40 @@ function drawChat(){
   return '<div class="m '+m.k+'">'+esc(m.text)+tick+'</div>'+(m.late?'<div class="m sys bad">لسه ما وصلتش لـ'+esc(x.name)+'. لو مستعجل ابعتها على واتساب.</div>':'')}).join('');
  const box=$('msgs'),nb=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.innerHTML=h;if(nb||true)box.scrollTop=box.scrollHeight;
 }
+let OUT=JSON.parse(localStorage.getItem('hqout')||'[]');
+function saveOut(){localStorage.setItem('hqout',JSON.stringify(OUT))}
+async function postIssue(title,body){
+ const svc=SVC(),url=svc?svc+'/api/issue':(API+'/issues');
+ const r=await fetch(url,{method:'POST',headers:svc?{'Content-Type':'application/json'}:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({title,body})});
+ if(!r.ok)throw new Error(r.status);return true}
+async function flushOut(){
+ while(OUT.length){const q=OUT[0];let ok=false;
+  for(let a=0;a<3;a++){try{await postIssue(q.title,q.body);ok=true;break}catch(e){if(a<2)await new Promise(r=>setTimeout(r,5000))}}
+  if(!ok)return;OUT=OUT.filter(o=>o!==q);saveOut();
+  PEND=PEND.filter(p=>!(p.id===q.id&&p.text===q.text));localStorage.setItem('hqpend',JSON.stringify(PEND));
+  try{await load()}catch(e){}}
+}
 async function send(){
  const t=$('txt').value.trim();if(!t||!cur)return;const x=agents().find(a=>a.id===cur),task=$('ist').checked;
  const title=task?'[HQ] '+t.slice(0,60):'[HQ-CHAT] '+cur+' | '+x.name;
  const body=task?'HQ-TASK\nالقسم: '+x.room+'\nالموظف: '+x.name+'\nالأولوية: عادية\n---\n'+t:'HQ-CHAT\nإلى: '+x.name+'\n---\n'+t;
  const tok=localStorage.getItem('hqtok'),svc=SVC();$('txt').value='';
  if(!tok&&!svc){PEND.push({id:cur,text:t,at:Date.now()});localStorage.setItem('hqpend',JSON.stringify(PEND));drawChat();window.open('https://github.com/'+OWN+'/'+REPO+'/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body),'_blank');return}
- PEND.push({id:cur,text:t,at:Date.now()});drawChat();
- try{const url=svc?svc+'/api/issue':(API+'/issues');const r=await fetch(url,{method:'POST',headers:svc?{'Content-Type':'application/json'}:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({title,body})});if(!r.ok)throw new Error(r.status);await load()}catch(e){banner('فشل الإرسال ('+e.message+'). اتأكد من إعدادات الإرسال في ⚙.',true)}
+ PEND.push({id:cur,text:t,at:Date.now()});localStorage.setItem('hqpend',JSON.stringify(PEND));drawChat();
+ const rec={title,body,id:cur,text:t,at:Date.now()};OUT.push(rec);saveOut();
+ for(let a=0;a<3;a++){
+  try{await postIssue(title,body);OUT=OUT.filter(o=>o!==rec);saveOut();await load();banner('اتبعتت ✓');return}
+  catch(e){ if(a<2){await new Promise(r=>setTimeout(r,5000))} else {banner('الخدمة مزحومة دلوقتي، رسالتك محفوظة وهتترد. مش محتاج تكتبها تاني.',true)} }
+ }
 }
 function drawTasks(){
  const T=ISS.filter(i=>i.number>1&&!chatOwner(i)&&(BODIES[i.number]===undefined||(BODIES[i.number]||'').startsWith('HQ-TASK'))).map(i=>{const b=BODIES[i.number]||'',g=k=>{const m=b.match(new RegExp('^'+k+':\\s*(.*)$','m'));return m?m[1].trim():''};const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQTASK')||(c.body||'').startsWith('HQCHAT'));const last=cs[0]?cs[cs.length-1]:null;let st='new',res='';if(!CM[i.number]&&i.comments>0)st='loading';if(last){const m=last.body.match(/^status:\s*(\w+)/m);st=m?m[1]:'working';res=last.body.split('\n').filter((l,ix)=>ix>0&&!/^(status|assignee):/.test(l)).join('\n').trim()}return{n:i.number,title:i.title.replace(/^\[HQ\]\s*/,''),emp:g('الموظف'),st,res,at:i.created_at}});
  const L={loading:['بيتحمّل...','new'],new:['اتسجلت','new'],received:['اتسجلت','new'],delivered:['وصلت للموظف','work'],working:['شغال عليها','work'],done:['اتنفذت','done']};
  $('tlist').innerHTML=T.map(t=>{const s=L[t.st]||L.working;return '<div class="card"><b>'+esc(t.title)+'</b><div style="margin:4px 0"><span class="tag '+s[1]+'">'+s[0]+'</span>'+(t.emp?'<span class="tag">'+esc(t.emp)+'</span>':'')+'</div>'+(t.res?'<div class="res">'+esc(t.res.slice(0,900))+'</div>':'')+'<div class="note">#'+t.n+' · '+ago(t.at)+'</div></div>'}).join('')||'<div class="note">لسه مفيش مهام.</div>'}
 $('txt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(96,e.target.scrollHeight)+'px'});
-load();
+load();setTimeout(()=>{flushOut()},4000);setInterval(()=>{if(!document.hidden)flushOut()},20000);
 let IV=null;
-function cadence(){if(IV){clearInterval(IV);IV=null}if(!cur)return;const svcOn=!!SVC();IV=setInterval(()=>{if(!document.hidden)load()},svcOn?45000:300000)}
+function cadence(){if(IV){clearInterval(IV);IV=null}if(!cur)return;const svcOn=!!SVC();IV=setInterval(()=>{if(!document.hidden){load();flushOut()}},svcOn?45000:300000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOK>60000)load()});
 </script>
 </body></html>
