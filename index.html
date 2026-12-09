@@ -134,7 +134,7 @@ async function load(){
    if(src==='service'){const j=await svcGet('/api/issue/1');const cs=(j.comments||[]).filter(c=>(c.body||'').startsWith('HQSTATE'));if(cs.length)S=JSON.parse(cs[cs.length-1].body.slice(7).trim())}
    else{const c=await api('/issues/1/comments?per_page=1&page='+st.comments);const b=(c[0]&&c[0].body)||'';if(b.startsWith('HQSTATE'))S=JSON.parse(b.slice(7).trim())}
   }catch(e){}}
-  if(cur){const th=ISS.filter(i=>chatOwner(i)===cur);await Promise.all(th.map(fetchC))}
+  if(cur){const th=ISS.filter(i=>chatOwner(i)===cur);await Promise.all(th.map(async i=>{await fetchC(i);await fetchBody(i.number)}))}
   if($('tasks').classList.contains('on')){
    const cands=ISS.filter(i=>i.number>1&&!chatOwner(i));
    await Promise.all(cands.map(async i=>{await fetchC(i);await fetchBody(i.number)}));
@@ -182,7 +182,7 @@ function drawChat(){
  items.sort((a,b)=>new Date(a.at)-new Date(b.at));
  if(!items.length)h='<div id="empty">اكتب أول رسالة لـ'+esc(x.name)+'</div>';
  h+=items.map(m=>{if(m.k==='sys')return '<div class="m sys">'+esc(m.text)+' · '+tm(m.at)+'</div>';
-  const tick=m.k==='me'?'<span class="tk">'+tm(m.at)+(m.pend?' · في انتظار تأكيدك على GitHub':m.seen?' ✓✓':' ✓')+'</span>':'<span class="tk">'+tm(m.at)+'</span>';
+  const tick=m.k==='me'?'<span class="tk">'+tm(m.at)+(m.pend?' · بتتسجل…':m.seen?' ✓✓':' ✓')+'</span>':'<span class="tk">'+tm(m.at)+'</span>';
   return '<div class="m '+m.k+'">'+esc(m.text)+tick+'</div>'+(m.late?'<div class="m sys bad">لسه ما وصلتش لـ'+esc(x.name)+'. لو مستعجل ابعتها على واتساب.</div>':'')}).join('');
  const box=$('msgs'),nb=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.innerHTML=h;if(nb||true)box.scrollTop=box.scrollHeight;
 }
