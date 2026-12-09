@@ -69,9 +69,9 @@ header h1{margin:0;font-size:12.5px;font-weight:800;flex:1;min-width:0;line-heig
 .dept .dh span{font-size:9.5px;background:rgba(15,61,46,.13);border-radius:8px;padding:0 5px;font-weight:800;color:#0f3d2e}
 .dept .df{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 1px}
 .emp{display:flex;flex-direction:column;align-items:center;border-radius:8px;padding:1px 0}
-.emp img{width:28px;height:28px;border-radius:50%;border:1.5px solid #fffdf6;background:var(--g)}
+.emp img{width:26px;height:26px;border-radius:50%;border:1.5px solid #fffdf6;background:var(--g)}
 .emp img.off{opacity:.6;filter:grayscale(.3)}
-.emp .en{font-size:8.5px;line-height:1.1;text-align:center;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#12302a;font-weight:700;margin-top:1px}
+.emp .en{font-size:8px;line-height:1.08;text-align:center;max-width:100%;white-space:normal;word-break:break-word;color:#12302a;font-weight:700;margin-top:1px}
 .emp .nn{font-size:8px;color:#4a5a52;margin-top:0;direction:rtl;white-space:nowrap}
 #cnt{font-size:10.5px;font-weight:800;background:rgba(201,162,39,.2);border:1px solid rgba(201,162,39,.6);color:#f0d79a;border-radius:10px;padding:1px 6px;white-space:nowrap;flex:none}
 #dept{display:none;flex-direction:column;position:absolute;inset:0;background:#0b2e22}#dept.on{display:flex}
@@ -230,7 +230,7 @@ function unread(id){let n=0;const seen=SEEN[id]||0;for(const m of chats(id))for(
 function render(){
  const a=agents();
  const age=S?(Date.now()-new Date(S.at))/60000:null;
- if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');if(age>10)banner('آخر تحديث للحالة من '+ago(S.at)+' — الأرقام ممكن تكون متأخرة.',true)}
+ if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');if(age>10)banner('آخر تحديث للحالة '+ago(S.at)+' — الأرقام ممكن تكون متأخرة.',true)}
  if(!S){$('map').innerHTML='<div class="note" style="padding:60px 24px;text-align:center;font-size:16px;line-height:1.9">مش قادر أجيب بيانات المقر دلوقتي.<br>بحاول تاني لوحدي — استنى لحظة.</div>'}else{drawCompany()}
 
  if(cur)drawChat();
@@ -303,8 +303,8 @@ function empNums(p){
  return {outs,errs:0};
 }
 function shortName(n){
- const w=String(n||'').trim().split(/\s+/);let t=w.slice(0,2).join(' ');
- if(t.length>12)t=w[0];return t.length>12?t.slice(0,12):t;
+ const w=String(n||'').trim().split(/\s+/);
+ return w.slice(0,2).join(' ');
 }
 function drawCompany(){
  const a=agents();
