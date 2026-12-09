@@ -36,7 +36,13 @@ main{flex:1;min-height:0;padding:6px}
  display:flex;align-items:center;gap:5px;background:var(--g2);color:var(--cream);border:2px solid var(--gold);border-radius:99px;
  padding:2px 9px;font-weight:700;font-size:clamp(9px,5cqw,18px);white-space:nowrap}
 .lamp{width:.7em;height:.7em;border-radius:50%;background:#3fbf6f;box-shadow:0 0 6px currentColor;color:#3fbf6f}
-.lamp.a{background:#e0a431;color:#e0a431}.lamp.r{background:#e0533d;color:#e0533d}.lamp.z{background:#8d8d8d;color:#8d8d8d;box-shadow:none}
+.lamp.a{background:#e0a431;color:#e0a431}.lamp.r{background:#e0533d;color:#e0533d}#tk{padding:10px 14px;border-bottom:1px solid #d8cfbe;background:#f7f2e7;font-size:clamp(11px,4.6cqw,15px);color:#2b2b2b}
+#tk h3{margin:0 0 6px;font-size:1em;color:#1b4d3e}
+#tk ul{margin:0;padding-inline-start:18px}
+#tk li{margin:2px 0}
+#tk a{color:#1b4d3e}
+#tk .none{color:#7a6f5f}
+.lamp.z{background:#8d8d8d;color:#8d8d8d;box-shadow:none}
 .pl{position:absolute;inset-inline-end:5%;bottom:-3px;width:9cqw;z-index:2}
 .staff{--a:min(16cqw,12cqh,120px);--t:clamp(10.5px,5.4cqw,17px);flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;
  gap:calc(var(--a)*.18) 0;padding:3cqh 2cqw;
@@ -87,6 +93,7 @@ main{flex:1;min-height:0;padding:6px}
 
 <div id="chat" hidden><div class="sh">
  <header><span class="av" id="ca"></span><h1><span id="cn"></span><small id="cr"></small></h1><span class="sp"></span><button id="cx" aria-label="إغلاق">✕</button></header>
+ <div id="tk"></div>
  <div id="cm"></div>
  <form id="cf"><input id="ci" placeholder="اكتب رسالة…" autocomplete="off"><button>إرسال</button></form>
 </div></div>
@@ -181,6 +188,19 @@ function chat(i){
  cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
  window.__mine=null;window.__backoff=0;
  loadChat(true);
+}
+function renderTasks(p){
+ const id=p[6]||'',nm=p[0],tk=document.getElementById('tk');
+ const mine=(ISS||[]).filter(i=>{const t=i.title||'';return t.indexOf('[HQ]')===0&&((nm&&t.indexOf(nm)>=0)||(id&&t.indexOf(id)>=0))});
+ const open=mine.filter(i=>i.state!=='closed'),done=mine.filter(i=>i.state==='closed');
+ let h='<h3>بيعمل إيه</h3>';
+ h+=open.length?'<div>'+esc2(open[0].title.replace('[HQ]','').trim())+'</div>':'<div class="none">مفيش مهام مفتوحة دلوقتي</div>';
+ h+='<h3 style="margin-top:8px">مهامه المفتوحة ('+open.length+')</h3>';
+ h+=open.length?'<ul>'+open.map(i=>'<li><a href="'+(i.url||('#issue-'+i.number))+'">#'+i.number+' '+esc2(i.title.replace('[HQ]','').trim().slice(0,48))+'</a></li>').join('')+'</ul>':'<div class="none">مفيش مهام</div>';
+ const last=done[0];
+ h+='<h3 style="margin-top:8px">آخر مخرج</h3>';
+ h+=last?'<div><a href="'+(last.url||'#')+'">#'+last.number+' '+esc2(last.title.replace('[HQ]','').trim().slice(0,40))+'</a> · '+(last.updated_at||'').slice(0,10)+'</div>':'<div class="none">مفيش مخرج مسجّل</div>';
+ tk.innerHTML=h;
 }
 function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 function showTyping(){if(document.getElementById('typ'))return;const d=document.createElement('div');d.className='sys';d.id='typ';d.textContent='بيكتب…';cm.appendChild(d);cm.scrollTop=cm.scrollHeight}
