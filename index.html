@@ -247,7 +247,7 @@ function dots(){const c=$('car'),w=c.clientWidth||1,k=Math.max(0,Math.min(5,Math
 function scr(n){['map','tasks','cfg'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
 function showMap(){scr('map')}
 function showTasks(){scr('tasks');drawTasks();load()}
-function enter(k){scr('map');requestAnimationFrame(()=>{const st=$('strip');if(!st)return;const r=st.children[k];if(r)st.scrollLeft=Math.abs(r.offsetLeft);curRoom=k})}
+function enter(k){scr('map');requestAnimationFrame(()=>{const st=$('strip');if(!st)return;const r=st.children[k];if(r)st.scrollLeft=r.offsetLeft;curRoom=k})}
 $('gear').onclick=()=>{scr('cfg');tokst()};
 function tokst(){const v=localStorage.getItem('hqsvc'),t=localStorage.getItem('hqtok');$('svc').value=v||'';$('tokst').textContent=v?'الإرسال بضغطة واحدة شغّال عن طريق الخدمة.':t?'الإرسال المباشر شغّال بالمفتاح.':'الإرسال حاليًا بيفتح GitHub وتضغط Submit. خدمة الإرسال أو المفتاح بيخلّوه بضغطة واحدة.'}
 function saveTok(){const sv=$('svc').value.trim(),v=$('tok').value.trim();if(sv)localStorage.setItem('hqsvc',sv.replace(/\/$/,''));else localStorage.removeItem('hqsvc');if(v)localStorage.setItem('hqtok',v);$('tok').value='';tokst();load()}
