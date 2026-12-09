@@ -62,14 +62,17 @@ header h1{margin:0;font-size:14px;font-weight:800;flex:1;line-height:1.25}header
 .rchip span{display:inline-block;background:#0f3d2e;color:#f4efe2;font-size:12px;font-weight:800;padding:5px 13px;border-radius:999px;border:1px solid rgba(201,162,39,.65)}
 #map .hint{color:rgba(244,239,226,.7);font-size:11px;margin:6px 0 0;text-align:center}
 /* company overview */
-#co{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 10px 0}
-.dept{border-radius:14px;padding:8px 8px 6px;border:2px solid rgba(15,61,46,.35);cursor:pointer;min-height:110px;display:flex;flex-direction:column}
-.dept .dh{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.dept .dh b{font-size:11.5px;line-height:1.2;flex:1;color:#12302a}
-.dept .dh span{font-size:10.5px;background:rgba(15,61,46,.13);border-radius:9px;padding:0 6px;font-weight:800;color:#0f3d2e}
-.dept .df{display:flex;flex-wrap:wrap;gap:3px;direction:ltr;justify-content:center;margin-top:auto}
-.dept .df img{width:30px;height:30px;border-radius:50%;border:2px solid #fffdf6;background:var(--g)}
-.dept .df img.off{opacity:.6;filter:grayscale(.3)}
+#co{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+.dept{border-radius:12px;padding:6px 6px 4px;border:2px solid rgba(15,61,46,.32);cursor:pointer;display:flex;flex-direction:column;min-height:0}
+.dept .dh{display:flex;align-items:center;gap:4px;margin-bottom:3px}
+.dept .dh b{font-size:10.5px;line-height:1.15;flex:1;color:#12302a}
+.dept .dh span{font-size:9.5px;background:rgba(15,61,46,.13);border-radius:8px;padding:0 5px;font-weight:800;color:#0f3d2e}
+.dept .df{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 1px}
+.emp{display:flex;flex-direction:column;align-items:center;border-radius:8px;padding:1px 0}
+.emp img{width:28px;height:28px;border-radius:50%;border:1.5px solid #fffdf6;background:var(--g)}
+.emp img.off{opacity:.6;filter:grayscale(.3)}
+.emp .en{font-size:8.5px;line-height:1.1;text-align:center;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#12302a;font-weight:700;margin-top:1px}
+.emp .nn{font-size:8px;color:#4a5a52;margin-top:0;direction:rtl;white-space:nowrap}
 #cnt{font-size:11px;font-weight:800;background:rgba(201,162,39,.18);border:1px solid rgba(201,162,39,.55);color:var(--au);border-radius:12px;padding:2px 8px;white-space:nowrap}
 #dept{display:none;flex-direction:column;position:absolute;inset:0;background:#0b2e22}#dept.on{display:flex}
 #dbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--iv);flex:none}
@@ -77,10 +80,13 @@ header h1{margin:0;font-size:14px;font-weight:800;flex:1;line-height:1.25}header
 #dstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#efe4d0,#e0cfb2 62%,#d8c3a4)}
 #dstage svg{width:100%;height:100%;display:block}
 @media (min-width:760px){
- #co{grid-template-columns:repeat(3,1fr);gap:12px;padding:14px}
- #co .dept{min-height:172px;padding:12px}
- .dept .dh b{font-size:14px}.dept .dh span{font-size:12px}
- .dept .df{gap:5px}.dept .df img{width:40px;height:40px}
+ #co{grid-template-columns:repeat(3,1fr);gap:10px;padding:12px}
+ .dept{padding:10px}
+ .dept .dh b{font-size:13.5px}.dept .dh span{font-size:11.5px}
+ .dept .df{gap:6px 2px}
+ .emp img{width:44px;height:44px}
+ .emp .en{font-size:11px;max-width:88px;margin-top:3px}
+ .emp .nn{font-size:10px}
 }
 /* wide screens: rooms side by side on a wall that continues the room's own texture */
 .roomv{background:linear-gradient(180deg,#efe4d0 0%,#efe4d0 40%,#e4d3b7 62%,#d8c3a4 100%)}
@@ -291,16 +297,25 @@ function roomSVG(room,people){
     ${desks}
   </svg>`;
 }
+function empNums(p){
+ const name=p.name||'';let outs=0;
+ ISS.forEach(i=>{if(i.state!=='closed')return;if(!(i.title||'').startsWith('[HQ]'))return;const bd=BODIES[i.number]||'';if(bd.indexOf(name)>=0||bd.indexOf(p.id)>=0)outs++});
+ return {outs,errs:0};
+}
+function shortName(n){
+ const w=String(n||'').trim().split(/\s+/);let t=w.slice(0,2).join(' ');
+ if(t.length>12)t=w[0];return t.length>12?t.slice(0,12):t;
+}
 function drawCompany(){
  const a=agents();
  $('map').innerHTML='<div id="co">'+ROOMS.map((r,i)=>{
    const m=a.filter(x=>x.room===r);
-   const f=m.map(p=>'<img src="'+face(p.id)+'" class="'+(p.status==='idle'?'off':'')+'" alt="" onclick="event.stopPropagation();openChat(\''+p.id+'\')">').join('');
-   return '<div class="dept c'+i+'" onclick="enter('+i+')"><div class="dh"><b>'+esc(r)+'</b><span>'+arn(m.length)+'</span></div><div class="df">'+f+'</div></div>';
+   const emps=m.map(p=>{const nn=empNums(p);return '<div class="emp" onclick="event.stopPropagation();openChat(\''+p.id+'\')"><img src="'+face(p.id)+'" class="'+(p.status==='idle'?'off':'')+'" alt=""><div class="en">'+esc(shortName(p.name))+'</div><div class="nn">'+arn(nn.outs)+' · '+arn(nn.errs)+'</div></div>'}).join('');
+   return '<div class="dept c'+i+'" onclick="enter('+i+')"><div class="dh"><b>'+esc(r)+'</b><span>'+arn(m.length)+'</span></div><div class="df">'+emps+'</div></div>';
  }).join('')+'</div>'
-  +'<div class="hint">دوس على قسم تشوف أوضته · دوس على وش تكلّم صاحبه</div>'
+  +'<div class="hint">دوس على موظف تكلّمه · دوس على قسم تشوف أوضته</div>'
   +'<div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button><button class="btn" onclick="showDoor()">باب الحزمة</button></div>';
- const t=agents().length;$('cnt').textContent=arn(t)+' موظف';
+ $('cnt').textContent=arn(a.length)+' موظف';
 }
 function showCompany(){scr('map');drawCompany()}
 function showDept(k){
