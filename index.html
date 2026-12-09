@@ -145,7 +145,7 @@ async function load(){
   const st=ISS.find(i=>i.number===1);
   if(st&&st.comments>0){try{
    if(src==='service'){const j=await svcGet('/api/issue/1');const cs=(j.comments||[]).filter(c=>(c.body||'').startsWith('HQSTATE'));if(cs.length)S=JSON.parse(cs[cs.length-1].body.slice(7).trim())}
-   else{const c=await api('/issues/1/comments?per_page=1&page='+st.comments);const b=(c[0]&&c[0].body)||'';if(b.startsWith('HQSTATE'))S=JSON.parse(b.slice(7).trim())}
+   else{const pg=Math.max(1,Math.ceil((st.comments||1)/100));const c=await api('/issues/1/comments?per_page=100&page='+pg);const hs=c.filter(x=>(x.body||'').startsWith('HQSTATE'));const b=hs.length?hs[hs.length-1].body:'';if(b.startsWith('HQSTATE'))S=JSON.parse(b.slice(7).trim())}
   }catch(e){}}
   if(cur){const th=ISS.filter(i=>chatOwner(i)===cur);await Promise.all(th.map(async i=>{await fetchC(i);await fetchBody(i.number)}))}
   if($('tasks').classList.contains('on')){
@@ -167,7 +167,7 @@ function render(){
  const a=agents();
  const age=S?(Date.now()-new Date(S.at))/60000:null;
  if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');if(age>25)banner('آخر تحديث للحالة قديم ('+ago(S.at)+'). الأرقام ممكن تكون متأخرة.',true)}
- drawRooms();
+ if(!S||age>15){$('map').innerHTML='<div class="note" style="padding:60px 24px;text-align:center;font-size:16px;line-height:1.9">مش قادر أجيب بيانات المقر دلوقتي.<br>بحاول تاني لوحدي — استنى لحظة.</div>'}else{drawRooms()}
 
  if(cur)drawChat();
  drawTasks();
