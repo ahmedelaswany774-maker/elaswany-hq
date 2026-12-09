@@ -127,11 +127,12 @@ function chatOwner(i){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);return
 const BODIES={};
 async function fetchBody(n){if(BODIES[n]!==undefined)return BODIES[n];try{const j=await api('/issues/'+n);BODIES[n]=j.body||''}catch(e){BODIES[n]=''}return BODIES[n]}
 async function fetchC(i){
- if(CM[i.number]&&CM[i.number].u===i.updated_at&&CM[i.number].c.length>0)return;
+ const prev=CM[i.number];
+ if(prev&&prev.u===i.updated_at&&prev.c.length>0&&!prev.f)return;
  let cs=null;
  if(SVC()){try{const j=await svcGet('/api/issue/'+i.number);cs=(j.comments||[]).map(c=>({user:{login:c.author},body:c.body||'',created_at:c.created_at}))}catch(e){cs=null}}
- if(!cs){const c=await api('/issues/'+i.number+'/comments?per_page=100');cs=c.filter(x=>AUTH.includes(x.user.login))}
- CM[i.number]={u:i.updated_at,c:cs};
+ if(!cs){try{const c=await api('/issues/'+i.number+'/comments?per_page=100');cs=c.filter(x=>AUTH.includes(x.user.login))}catch(e){cs=null}}
+ CM[i.number]=cs?{u:i.updated_at,c:cs,f:0}:{u:i.updated_at,c:(prev?prev.c:[]),f:1};
 }
 function save(){try{localStorage.setItem('hqcache',JSON.stringify({S:S,ISS:ISS,CM:CM,at:Date.now()}))}catch(e){}}
 function restore(){if(S)return;try{const c=JSON.parse(localStorage.getItem('hqcache')||'null');if(c){S=c.S;ISS=c.ISS||[];CM=c.CM||{}}}catch(e){}}
@@ -260,8 +261,9 @@ function drawChat(){
  const items=[];ms.forEach(m=>{items.push({at:m.at,k:'me',text:m.text,seen:m.cs.length>0,late:m.cs.length===0&&Date.now()-new Date(m.at)>20*60000});m.cs.forEach(c=>{const t=replyText(c.body);const s=(c.body.match(/^status:\s*(\w+)/m)||[])[1];if(t)items.push({at:c.created_at,k:'them',text:t});else if(s)items.push({at:c.created_at,k:'sys',text:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[s]||s)})})});
  PEND.filter(p=>p.id===cur).forEach(p=>items.push({at:new Date(p.at).toISOString(),k:'me',text:p.text,pend:true}));
  items.sort((a,b)=>new Date(a.at)-new Date(b.at));
+ if(CM[cur]&&CM[cur].f)items.push({at:new Date().toISOString(),k:'sys',bad:1,text:'مش قادر أجيب الردود دلوقتي — بحاول تاني لوحدي'});
  if(!items.length)h='<div id="empty">اكتب أول رسالة لـ'+esc(x.name)+'</div>';
- h+=items.map(m=>{if(m.k==='sys')return '<div class="m sys">'+esc(m.text)+' · '+tm(m.at)+'</div>';
+ h+=items.map(m=>{if(m.k==='sys')return '<div class="m sys'+(m.bad?' bad':'')+'">'+esc(m.text)+' · '+tm(m.at)+'</div>';
   const tick=m.k==='me'?'<span class="tk">'+tm(m.at)+(m.pend?' · بتتسجل…':m.seen?' ✓✓':' ✓')+'</span>':'<span class="tk">'+tm(m.at)+'</span>';
   return '<div class="m '+m.k+'">'+esc(m.text)+tick+'</div>'+(m.late?'<div class="m sys bad">لسه ما وصلتش لـ'+esc(x.name)+'. لو مستعجل ابعتها على واتساب.</div>':'')}).join('');
  const box=$('msgs'),nb=box.scrollHeight-box.scrollTop-box.clientHeight<80;box.innerHTML=h;if(nb||true)box.scrollTop=box.scrollHeight;
@@ -302,7 +304,7 @@ function drawTasks(){
 $('txt').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(96,e.target.scrollHeight)+'px'});
 load();setTimeout(()=>{flushOut()},4000);setInterval(()=>{if(!document.hidden)flushOut()},20000);
 let IV=null;
-function cadence(){if(IV){clearInterval(IV);IV=null}if(!cur)return;const svcOn=!!SVC();IV=setInterval(()=>{if(!document.hidden){load();flushOut()}},svcOn?45000:300000)}
+function cadence(){if(IV){clearInterval(IV);IV=null}if(!cur)return;const svcOn=!!SVC();IV=setInterval(()=>{if(!document.hidden){load();flushOut()}},(Object.keys(CM).some(k=>CM[k]&&CM[k].f)?9000:(svcOn?45000:300000)))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOK>60000)load()});
 </script>
 </body></html>
