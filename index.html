@@ -115,7 +115,7 @@ function chatOwner(i){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);return
 const BODIES={};
 async function fetchBody(n){if(BODIES[n]!==undefined)return BODIES[n];try{const j=await api('/issues/'+n);BODIES[n]=j.body||''}catch(e){BODIES[n]=''}return BODIES[n]}
 async function fetchC(i){
- if(CM[i.number]&&CM[i.number].u===i.updated_at)return;
+ if(CM[i.number]&&CM[i.number].u===i.updated_at&&CM[i.number].c.length>0)return;
  let cs=null;
  if(SVC()){try{const j=await svcGet('/api/issue/'+i.number);cs=(j.comments||[]).map(c=>({user:{login:c.author},body:c.body||'',created_at:c.created_at}))}catch(e){cs=null}}
  if(!cs){const c=await api('/issues/'+i.number+'/comments?per_page=100');cs=c.filter(x=>AUTH.includes(x.user.login))}
@@ -145,7 +145,7 @@ async function load(){
 function agents(){return S?S.agents:[]}
 function chats(id){ // messages for employee id
  const out=[];for(const i of ISS){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);if(!m||m[1]!==id||!AUTH.includes(i.user.login))continue;
-  const body=((i.body||'').split('\n---\n')[1]||'').trim();const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQCHAT'));
+  const body=(((i.body||BODIES[i.number]||'')).split('\n---\n')[1]||'').trim();const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQCHAT'));
   out.push({n:i.number,at:i.created_at,text:body,cs})}
  return out.sort((a,b)=>new Date(a.at)-new Date(b.at))}
 function replyText(b){return b.split('\n').slice(1).filter(l=>!/^status:/.test(l)).join('\n').trim()}
