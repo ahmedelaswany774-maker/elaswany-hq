@@ -261,6 +261,7 @@ function drawChat(){
  const items=[];ms.forEach(m=>{items.push({at:m.at,k:'me',text:m.text,seen:m.cs.length>0,late:m.cs.length===0&&Date.now()-new Date(m.at)>20*60000});m.cs.forEach(c=>{const t=replyText(c.body);const s=(c.body.match(/^status:\s*(\w+)/m)||[])[1];if(t)items.push({at:c.created_at,k:'them',text:t});else if(s)items.push({at:c.created_at,k:'sys',text:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[s]||s)})})});
  PEND.filter(p=>p.id===cur).forEach(p=>items.push({at:new Date(p.at).toISOString(),k:'me',text:p.text,pend:true}));
  items.sort((a,b)=>new Date(a.at)-new Date(b.at));
+ if(!CM[cur])items.push({at:new Date().toISOString(),k:'sys',text:'بجيب الرسايل…'});
  if(CM[cur]&&CM[cur].f)items.push({at:new Date().toISOString(),k:'sys',bad:1,text:'مش قادر أجيب الردود دلوقتي — بحاول تاني لوحدي'});
  if(!items.length)h='<div id="empty">اكتب أول رسالة لـ'+esc(x.name)+'</div>';
  h+=items.map(m=>{if(m.k==='sys')return '<div class="m sys'+(m.bad?' bad':'')+'">'+esc(m.text)+' · '+tm(m.at)+'</div>';
