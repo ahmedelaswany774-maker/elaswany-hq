@@ -50,6 +50,18 @@ header h1{margin:0;font-size:14px;font-weight:800;flex:1;line-height:1.25}header
 .bub{margin-top:6px;background:var(--iv);border:1px solid var(--iv2);border-radius:10px;padding:4px 6px;font-size:11.5px;line-height:1.35;color:#33403a;min-height:34px;display:flex;align-items:center;justify-content:center}
 .desk .st{position:absolute;top:8px;inset-inline-start:8px}
 .badge{position:absolute;top:4px;inset-inline-end:6px;background:var(--bd);color:#fff;border-radius:10px;font-size:11px;font-weight:800;padding:0 7px}
+
+/* iso rooms */
+#map{padding:0;background:#0b2e22;overflow:hidden;display:none}
+#map.on{display:flex;flex-direction:column}
+#strip{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;min-height:0}
+#strip::-webkit-scrollbar{display:none}
+.roomv{flex:none;width:100%;scroll-snap-align:start;position:relative;display:flex;align-items:stretch}
+.roomv svg{width:100%;height:100%;display:block}
+.rchip{position:absolute;top:8px;left:0;right:0;text-align:center;pointer-events:none}
+.rchip span{display:inline-block;background:#0f3d2e;color:#f4efe2;font-size:12px;font-weight:800;padding:5px 13px;border-radius:999px;border:1px solid rgba(201,162,39,.65)}
+#map .hint{color:rgba(244,239,226,.7);font-size:11px;margin:6px 0 0;text-align:center}
+#map .row{margin:8px 12px 14px}
 /* sheet */
 #shade{position:fixed;inset:0;background:rgba(10,30,22,.45);display:none;z-index:20}#shade.on{display:block}
 #sheet{position:fixed;inset-inline:0;bottom:0;height:78dvh;background:#fffdf6;border-radius:20px 20px 0 0;z-index:21;transform:translateY(105%);transition:transform .28s ease;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.3);border-top:3px solid var(--au)}
@@ -154,19 +166,87 @@ function render(){
  const a=agents();
  const age=S?(Date.now()-new Date(S.at))/60000:null;
  if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');if(age>25)banner('آخر تحديث للحالة قديم ('+ago(S.at)+'). الأرقام ممكن تكون متأخرة.',true)}
- $('map').innerHTML='<div class="floor">'+ROOMS.map((r,k)=>{const m=a.filter(x=>x.room===r),on=m.filter(x=>x.status==='active').length;return '<div class="rm c'+k+'" onclick="enter('+k+')"><h3>'+esc(r)+'</h3><div class="faces">'+m.map(x=>'<img class="'+(x.status==='idle'?'off':'')+'" src="'+face(x.id)+'" alt="">').join('')+'</div><div class="n">'+m.length+' موظف · '+on+' شغّال</div></div>'}).join('')+'</div><div class="hint">اضغط أي غرفة وادخلها، واسحب يمين وشمال بين الغرف.</div><div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button></div>';
- $('car').innerHTML=ROOMS.map((r,k)=>'<div class="room"><div class="sign">'+esc(r)+'</div><div class="desks">'+a.filter(x=>x.room===r).map(x=>deskHtml(x)).join('')+'</div></div>').join('');
- $('car').onscroll=dots;dots();
+ drawRooms();
+
  if(cur)drawChat();
  drawTasks();
 }
+
+/* ---------- isometric rooms ---------- */
+const VW=390,VH=780,BW={x0:20,x1:370,y0:132,y1:330},FLY=330;
+function arn(n){return Number(n).toLocaleString('ar-EG')}
+function isoPlant(x,y,s){return `<g><ellipse cx="${x}" cy="${y+2}" rx="${14*s}" ry="${5*s}" fill="rgba(0,0,0,.18)"/><path d="M${x-10*s},${y} h${20*s} l${-3.4*s},${18*s} h${-13.2*s} z" fill="#b3714a"/><path d="M${x},${y} C${x-18*s},${y-16*s} ${x-9*s},${y-34*s} ${x},${y-38*s} C${x+9*s},${y-34*s} ${x+18*s},${y-16*s} ${x},${y} z" fill="#2f6b4a"/><path d="M${x},${y-4*s} C${x-13*s},${y-20*s} ${x-2*s},${y-29*s} ${x+2*s},${y-33*s}" stroke="#1f4c34" stroke-width="${1.3*s}" fill="none"/></g>`}
+function isoDesk(cx,cy,w,h,p){
+  const tw=w,th=h*0.34,fh=h*0.30;
+  const top=`${cx-tw/2},${cy} ${cx+tw/2},${cy} ${cx+tw/2-6},${cy+th} ${cx-tw/2+6},${cy+th}`;
+  const front=`${cx-tw/2+6},${cy+th} ${cx+tw/2-6},${cy+th} ${cx+tw/2-6},${cy+th+fh} ${cx-tw/2+6},${cy+th+fh}`;
+  const headR=h*0.52,headY=cy-headR*1.02,shW=w*0.62,shH=h*0.52;
+  let fs=Math.min(10.5,h*0.20);const maxW=tw-14;
+  if(p.name.length*fs*0.56+14>maxW)fs=Math.max(7.6,(maxW-14)/(p.name.length*0.56));
+  const pw=Math.min(maxW,p.name.length*fs*0.56+14),ph=fs+6.5;
+  const has=p.score!==null&&p.score!==undefined,sc=p.score;
+  const col=!has?'#6b7b74':sc>=85?'#1f7a4d':sc>=70?'#b8860b':'#b3261e';
+  const pillW=fs*3.2,pillH=fs+7;
+  const off=p.status==='idle';
+  return `<g onclick="openChat('${p.id}')" style="cursor:pointer">
+    <ellipse cx="${cx}" cy="${cy+th+fh+6}" rx="${tw*0.48}" ry="${h*0.12}" fill="rgba(0,0,0,.16)"/>
+    <path d="M${cx-shW/2},${headY+shH*1.15} q0,${-shH} ${shW/2},${-shH} q${shW/2},0 ${shW/2},${shH} z" fill="#0f3d2e" opacity="${off?.75:1}"/>
+    <circle cx="${cx}" cy="${headY}" r="${headR+2.2}" fill="#0f3d2e" stroke="#c9a227" stroke-width="1.8"/>
+    <clipPath id="ic${p.id}"><circle cx="${cx}" cy="${headY}" r="${headR}"/></clipPath>
+    <image href="${face(p.id)}" x="${cx-headR}" y="${headY-headR}" width="${headR*2}" height="${headR*2}" clip-path="url(#ic${p.id})" preserveAspectRatio="xMidYMid slice" opacity="${off?.8:1}"/>
+    <polygon points="${top}" fill="#c98f57" stroke="#7d5732" stroke-width="1.2"/>
+    <polygon points="${front}" fill="#a5743f"/>
+    <rect x="${cx-pw/2}" y="${cy+th+(fh-ph)/2}" width="${pw}" height="${ph}" rx="4" fill="#f7f1e4" stroke="rgba(125,87,50,.5)"/>
+    <text x="${cx}" y="${cy+th+(fh-ph)/2+ph*0.72}" font-size="${fs}" text-anchor="middle" fill="#1c2a24" font-weight="700">${p.name}</text>
+    ${has?`<rect x="${cx+shW/2+2}" y="${headY-1}" width="${pillW}" height="${pillH}" rx="${pillH/2}" fill="${col}"/><text x="${cx+shW/2+2+pillW/2}" y="${headY-1+pillH*0.72}" font-size="${fs}" text-anchor="middle" fill="#fff" font-weight="800">${arn(sc)}٪</text>`:''}
+  </g>`;
+}
+function roomSVG(room,people){
+  const P=people.slice(0,8),rows=[];
+  for(let i=0;i<P.length;i+=4)rows.push(P.slice(i,i+4));
+  let desks='';
+  rows.forEach((row,ri)=>{
+    const n=row.length,big=ri>0;
+    const w=n>3?92:118, h=big?64:52;
+    const y=FLY+(big?250:54);
+    row.forEach((p,i)=>{
+      const cx=195+(i-(n-1)/2)*(n>3?96:126);
+      desks+=isoDesk(cx,y,w,h,p);
+    });
+  });
+  return `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="${VW}" height="${BW.y1}" fill="#efe4d0"/>
+    <polygon points="0,0 0,${VH} ${BW.x0},${BW.y1} ${BW.x0},${BW.y0}" fill="#e6d6bd"/>
+    <polygon points="${VW},0 ${VW},${VH} ${BW.x1},${BW.y1} ${BW.x1},${BW.y0}" fill="#e0cfb2"/>
+    <rect x="${BW.x0}" y="${BW.y0}" width="${BW.x1-BW.x0}" height="${BW.y1-BW.y0}" fill="#f2e8d6"/>
+    <rect x="${BW.x0}" y="${BW.y1-9}" width="${BW.x1-BW.x0}" height="9" fill="#d9c3a4"/>
+    <polygon points="0,${VH} ${BW.x0},${BW.y1} ${BW.x1},${BW.y1} ${VW},${VH}" fill="#d8c3a4"/>
+    ${[0.18,0.42,0.68].map(t=>`<line x1="${BW.x0+(0-BW.x0)*t}" y1="${BW.y1+(VH-BW.y1)*t}" x2="${BW.x1+(VW-BW.x1)*t}" y2="${BW.y1+(VH-BW.y1)*t}" stroke="rgba(120,90,55,.16)" stroke-width="1"/>`).join('')}
+    <polygon points="195,${FLY+40} 305,${FLY+120} 195,${FLY+200} 85,${FLY+120}" fill="#2f6b4a" opacity=".13"/>
+    <circle cx="195" cy="${BW.y0+72}" r="19" fill="#f7f1e4" stroke="#8c6239" stroke-width="2"/>
+    <line x1="195" y1="${BW.y0+72}" x2="195" y2="${BW.y0+58}" stroke="#1c2a24" stroke-width="1.8"/>
+    <line x1="195" y1="${BW.y0+72}" x2="205" y2="${BW.y0+77}" stroke="#1c2a24" stroke-width="1.8"/>
+    <rect x="${BW.x0+20}" y="${BW.y0+42}" width="76" height="54" rx="4" fill="#0f3d2e" stroke="#c9a227" stroke-width="2"/>
+    <text x="${BW.x0+58}" y="${BW.y0+78}" font-size="17" font-weight="800" fill="#f4efe2" text-anchor="middle" font-family="Amiri,serif">TeN</text>
+    ${isoPlant(40,FLY+40,1.15)}${isoPlant(350,FLY+70,1.05)}
+    ${desks}
+  </svg>`;
+}
+function drawRooms(){
+  const a=agents();
+  $('map').innerHTML='<div id="strip">'+ROOMS.map(r=>{const m=a.filter(x=>x.room===r);return '<div class="roomv" data-r="'+esc(r)+'">'+roomSVG(r,m)+'<div class="rchip"><span>'+esc(r)+'</span></div></div>'}).join('')+'</div>'
+   +'<div class="hint">اسحب يمين وشمال تتمشى · دوس على أي مكتب تكلّم اللي قاعد عليه</div>'
+   +'<div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button></div>';
+  const st=$('strip');st.onscroll=()=>{const w=st.clientWidth||1;curRoom=Math.max(0,Math.min(ROOMS.length-1,Math.round(Math.abs(st.scrollLeft)/w)))};
+}
+
 function deskHtml(x){const off=x.status==='idle',u=unread(x.id);const now=x.now&&x.now.length?x.now[0]:(x.status==='active'?'شغّال دلوقتي':x.status==='waiting'?'مستني موعده'+(x.next?' '+new Date(x.next).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}):''):'مستني مهمة');
  return '<div class="desk'+(off?' off':'')+'" onclick="openChat(\''+x.id+'\')"><span class="dot st '+(x.status==='active'?'':x.status==='waiting'?'s':'i')+'"></span>'+(u?'<span class="badge">'+u+'</span>':'')+'<img class="av" src="'+face(x.id)+'" alt=""><div class="nm">'+esc(x.name)+'</div><div class="rl">'+esc(x.role)+'</div><div class="bub">'+esc(now)+'</div></div>'}
 function dots(){const c=$('car'),w=c.clientWidth||1,k=Math.max(0,Math.min(5,Math.round(Math.abs(c.scrollLeft)/w)));curRoom=k;$('dots').innerHTML=ROOMS.map((_,i)=>'<i class="'+(i===k?'on':'')+'"></i>').join('');$('rname').textContent=ROOMS[k]}
 function scr(n){['map','tasks','cfg'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
 function showMap(){scr('map')}
 function showTasks(){scr('tasks');drawTasks();load()}
-function enter(k){['map','tasks','cfg'].forEach(s=>$(s).classList.remove('on'));$('rooms').classList.add('on');requestAnimationFrame(()=>{const r=$('car').children[k];if(r)r.scrollIntoView({inline:'start',block:'nearest'});dots()})}
+function enter(k){scr('map');requestAnimationFrame(()=>{const st=$('strip');if(!st)return;const r=st.children[k];if(r)st.scrollLeft=Math.abs(r.offsetLeft);curRoom=k})}
 $('gear').onclick=()=>{scr('cfg');tokst()};
 function tokst(){const v=localStorage.getItem('hqsvc'),t=localStorage.getItem('hqtok');$('svc').value=v||'';$('tokst').textContent=v?'الإرسال بضغطة واحدة شغّال عن طريق الخدمة.':t?'الإرسال المباشر شغّال بالمفتاح.':'الإرسال حاليًا بيفتح GitHub وتضغط Submit. خدمة الإرسال أو المفتاح بيخلّوه بضغطة واحدة.'}
 function saveTok(){const sv=$('svc').value.trim(),v=$('tok').value.trim();if(sv)localStorage.setItem('hqsvc',sv.replace(/\/$/,''));else localStorage.removeItem('hqsvc');if(v)localStorage.setItem('hqtok',v);$('tok').value='';tokst();load()}
