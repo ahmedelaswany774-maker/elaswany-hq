@@ -180,7 +180,7 @@ function chat(i){
  cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
  loadChat();
  if(window.__ct)clearInterval(window.__ct);
- window.__ct=setInterval(()=>{if(!C.hidden)loadChat()},7000);
+ window.__ct=setInterval(()=>{if(!C.hidden)loadChat()},3000);
 }
 function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 async function loadChat(){
@@ -193,7 +193,7 @@ async function loadChat(){
    const d=await jget('/api/issue/'+x.number);
    const raw=d.body||'';const body=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
    msgs.push({at:x.created_at,k:'me',t:(body||'').trim()});
-   (d.comments||[]).forEach(c=>{const b=c.body||'';if(b.indexOf('HQCHAT')!==0)return;
+   (d.comments||[]).forEach(c=>{const b=c.body||'';if(!/^HQ-?CHAT/.test(b))return;
     const t=b.split('\n').slice(1).filter(l=>l.indexOf('status:')!==0).join('\n').trim();
     const st=(b.match(/^status:\s*(\w+)/m)||[])[1]||'';
     if(t)msgs.push({at:c.created_at,k:'them',t});
@@ -230,10 +230,7 @@ function short(n){const w=String(n||'').trim().split(/\s+/);return w.slice(0,2).
 function numsFor(p){
  const id=p[6]||'',nm=p[0];let o=0,e=0,hasO=false,hasE=false;
  ISS.forEach(i=>{const t=i.title||'';
-  if(t.indexOf('[HQ-CHAT]')===0){
-   const m=t.match(/^\[HQ-CHAT\]\s*(\w+)/);if(m&&m[1]!==id)return;
-   if(m&&m[1]===id&&(i.comments||0)>0){hasO=true;o+=1}
-  }else if(t.indexOf('[HQ]')===0&&(t.indexOf(nm)>=0||(id&&t.indexOf(id)>=0))){hasO=true;if(i.state==='closed')o++}
+  if(t.indexOf('[HQ]')===0&&(t.indexOf(nm)>=0||(id&&t.indexOf(id)>=0))){hasO=true;if(i.state==='closed')o++}
  });
  return {o:hasO?o:null,e:hasE?e:null};
 }
