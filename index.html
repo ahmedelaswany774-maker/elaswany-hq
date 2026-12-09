@@ -145,7 +145,7 @@ async function load(){
 function agents(){return S?S.agents:[]}
 function chats(id){ // messages for employee id
  const out=[];for(const i of ISS){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);if(!m||m[1]!==id||!AUTH.includes(i.user.login))continue;
-  const body=(((i.body||BODIES[i.number]||'')).split('\n---\n')[1]||'').trim();const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQCHAT'));
+  const raw=(i.body||BODIES[i.number]||''),pr=raw.split('\n---\n'),body=(pr.length>1?pr[1]:raw.replace(/^HQ-CHAT[^\n]*\n(?:[^\n]*\n)?/,'')).trim();const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQCHAT'));
   out.push({n:i.number,at:i.created_at,text:body,cs})}
  return out.sort((a,b)=>new Date(a.at)-new Date(b.at))}
 function replyText(b){return b.split('\n').slice(1).filter(l=>!/^status:/.test(l)).join('\n').trim()}
