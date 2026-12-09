@@ -20,7 +20,7 @@ to the browser.
 | --- | --- |
 | `GITHUB_TOKEN` | Fine-grained token, Issues read/write on this repository only. |
 | `GITHUB_REPO` | Default `ahmedelaswany774-maker/elaswany-hq`. |
-| `ALLOWED_ORIGINS` | Comma separated list; default `https://ahmedelaswany774-maker.github.io`. |
+| `ALLOWED_ORIGINS` | Comma separated list; default `https://hq.elaswanystudios.dpdns.org,https://ahmedelaswany774-maker.github.io`. |
 | `MAX_BODY_CHARS` | Default 4000. Longer bodies get `413`. |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS` | Default 12 requests per 60s per IP. |
 

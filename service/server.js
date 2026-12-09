@@ -5,7 +5,7 @@ import http from 'node:http';
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.GITHUB_TOKEN || '';
 const REPO = process.env.GITHUB_REPO || 'ahmedelaswany774-maker/elaswany-hq';
-const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://ahmedelaswany774-maker.github.io')
+const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://hq.elaswanystudios.dpdns.org,https://ahmedelaswany774-maker.github.io')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const MAX_BODY = Number(process.env.MAX_BODY_CHARS || 4000);
 const RATE_MAX = Number(process.env.RATE_LIMIT_MAX || 12);
