@@ -91,6 +91,12 @@ main{flex:1;min-height:0;padding:6px}
 .chip b{font-size:11.5px;color:var(--gold);font-weight:700}
 .chip span{opacity:.9}
 .chip.up{background:transparent;border-style:dashed;opacity:.8}
+.fbstrip{flex:0 0 auto;background:#0d2a20;border-bottom:1px solid #0b1f17;padding:4px 0 5px}
+.fbchips{display:flex;gap:6px;overflow-x:auto;padding:0 10px;scrollbar-width:none}
+.fbchips::-webkit-scrollbar{display:none}
+.fbwarn{margin:4px 10px 0;font-size:10.5px;line-height:1.3;color:#f3d27a;background:rgba(201,162,75,.12);
+ border:1px solid rgba(201,162,75,.45);border-radius:8px;padding:3px 8px;text-align:start}
+.fbsrc{font-size:9.5px;opacity:.6;margin:3px 10px 0;text-align:start}
 </style>
 </head>
 <body>
@@ -102,6 +108,16 @@ main{flex:1;min-height:0;padding:6px}
  <div class="tot"><span class="o" id="to"></span><span class="e" id="te"></span></div>
 </header>
 <div class="chstrip" id="chs"></div>
+<div class="fbstrip">
+ <div class="fbchips">
+  <div class="chip"><b>قصص واقعيه</b><span>٤١ متابع</span><span>آخر بوست ١٠ ديسمبر ١٢:٤٦ ص</span></div>
+  <div class="chip"><b>تقني Taqni</b><span>٣ متابعين</span><span>آخر بوست ٩ ديسمبر ٩:٤٧ ص</span></div>
+  <div class="chip"><b>الاسواني للتصميمات والطباعة والنشر</b><span>٨٠ متابع</span><span>آخر بوست —</span></div>
+  <div class="chip"><b>اجمل الصفحات واحلا البوستات</b><span>١٣ ألف متابع</span><span>آخر بوست ٢٩ نوفمبر ٦:٢٥ م</span></div>
+ </div>
+ <div class="fbwarn">⚠ اجمل الصفحات: ١٣ ألف متابع · آخر بوست ٢٩ نوفمبر — واقفة من ١١ يوم</div>
+ <div class="fbsrc">مصدر: مسؤول صفحة فيسبوك ES-047 — Business Suite ١٠ ديسمبر ١:٢٥ ص</div>
+</div>
 <main><div id="b"></div></main>
 <div class="hint">اضغط على موظف للمحادثة · اضغط على القسم للتكبير · ✓ مخرجات · ✕ أخطاء</div>
 
@@ -404,28 +420,37 @@ async function boot(){
 
 /* ===== شريط أرقام القنوات: أرقام حقيقية من stats.json، وغير كده «—» ===== */
 const CH_NAMES=['تقني','الملف 71','اختبر نفسك','حكايات جدو','قصص واقعيه'];
-function chChip(n,subs,views,up){
+function chChip(n,subs,vids,up,subsText){
+ const st=subsText||(subs==null?null:ar(subs));
  return '<div class="chip'+(up?' up':'')+'"><b>'+esc2(n)+'</b>'+
-  '<span>'+(subs==null?'—':ar(subs))+' مشترك</span>'+
-  '<span>'+(views==null?'—':ar(views))+' مشاهدة</span></div>';
+  '<span>'+(st||'—')+' مشترك</span>'+
+  '<span>'+(vids==null?'—':ar(vids))+' فيديو</span></div>';
 }
 async function loadStats(){
  const box=document.getElementById('chs');
  const paint=d=>{
   const ch=(d&&d.channels)||[];
-  let h=ch.length?ch.map(c=>chChip(c.name,c.subs,c.views,false)).join('')
+  let h=ch.length?ch.map(c=>chChip(c.name,c.subs,c.videos,false,c.subs_text)).join('')
    :CH_NAMES.map(n=>chChip(n,null,null,false)).join('');
-  h+=chChip('آخر تحديث',null,null,true).replace('<span>— مشترك</span><span>— مشاهدة</span>',
-    '<span>'+(d&&d.updated_at?new Date(d.updated_at).toLocaleString('ar-EG',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'من غير مصدر لسه')+'</span>');
+  h+='<div class="chip up"><b>آخر تحديث</b><span>'+
+   (d&&d.updated_at?new Date(d.updated_at).toLocaleString('ar-EG',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'من غير مصدر لسه')+'</span>'+
+   (d&&d.source?'<span>'+esc2(d.source)+'</span>':'')+'</div>';
   box.innerHTML=h;
  };
+ /* أرقام مقروءة من صفحات القنوات على يوتيوب ١٠ ديسمبر ١:٢٦ ص */
+ const EMBED={updated_at:'2026-12-10T01:26:00+02:00',source:'صفحات القنوات على يوتيوب',channels:[
+  {name:'تقني',subs:7,videos:34},
+  {name:'الملف 71',subs:4,videos:42},
+  {name:'اختبر نفسك',subs:1,videos:20},
+  {name:'حكايات جدو',subs:2,videos:28},
+  {name:'قصص واقعيه',subs_text:'1.56K',videos:297}]};
  try{
   const r=await fetch('stats.json?t='+Date.now(),{cache:'no-store'});
   if(!r.ok)throw 0;
   const d=await r.json();
   if(!d||!d.channels||!d.channels.length)throw 0;
   paint(d);
- }catch(e){paint(null)}
+ }catch(e){paint(EMBED)}
 }
 loadStats();
 
