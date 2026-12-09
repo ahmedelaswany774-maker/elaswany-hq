@@ -83,6 +83,20 @@ header h1{margin:0;font-size:14px;font-weight:800;flex:1;line-height:1.25}header
 textarea{flex:1;font:16px Cairo;padding:10px 12px;border:1.5px solid var(--iv2);border-radius:18px;max-height:96px;min-height:44px;resize:none;background:#fff;color:var(--ink)}
 #go{background:var(--g);color:var(--au);border:0;border-radius:50%;width:46px;height:46px;font-size:20px;border-bottom:3px solid var(--au);flex:none}
 #sf label{font-size:12px;display:flex;gap:6px;align-items:center;margin:4px 4px 0;color:var(--mut)}
+/* door */
+#door .pkg{border:1px solid var(--iv2);border-radius:14px;background:#fffdf6;padding:10px 12px;margin:10px 0}
+#door .pkg>b{font-size:13.5px;display:block;line-height:1.4}
+#door .pkg .pbar{height:7px;background:var(--iv2);border-radius:5px;overflow:hidden;margin:7px 0 4px}
+#door .pkg .pbar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+#door .stgrow{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--iv2)}
+#door .stg{flex:none;width:20px;height:20px;border-radius:50%;background:#dfe4e0;color:#4c5a53;font:800 10.5px Cairo;display:flex;align-items:center;justify-content:center;margin-top:2px}
+#door .stg.work{background:#fbeccb;color:#8a5d00}
+#door .stg.done{background:#d8efe2;color:#1d6b43}
+#door .stg.fail{background:#f9dedb;color:#a12a1f}
+#door .stn{flex:1;min-width:0}
+#door .stn b{font-size:13px}#door .stn .who{font-size:11px;color:var(--mut)}
+#door .stn .out{margin-top:4px;font-size:12.5px;white-space:pre-wrap;word-break:break-word;background:#f7f3e7;border-radius:8px;padding:6px 8px;max-height:150px;overflow:auto}
+#door #idea{width:100%;font:15px Cairo;padding:10px 12px;border:1.5px solid var(--iv2);border-radius:14px;background:#fff;color:var(--ink);resize:none;min-height:70px}
 /* tasks / settings panels */
 .pan{padding:12px 14px 30px}.pan h2{font-size:15px;color:var(--g);margin:4px 2px 10px}
 .card{background:#fffdf6;border:1px solid var(--iv2);border-radius:14px;padding:10px 12px;margin-bottom:8px}
@@ -104,6 +118,13 @@ input[type=password]{width:100%;font:16px Cairo;padding:12px;border:1.5px solid 
  <div class="screen" id="cfg"><div class="pan"><h2>إعداد الإرسال بضغطة واحدة</h2><p class="note">لو فيه رابط خدمة إرسال، الصفحة بتبعتلها الرسالة وهي اللي بتوصلها لـGitHub، ومفيش أي سر على الموبايل. من غير خدمة ولا مفتاح، زرار الإرسال بيفتح GitHub والرسالة جاهزة وتضغط «Submit new issue».</p><input id="svc" type="url" placeholder="https://hq-send.onrender.com" autocomplete="off" style="margin-bottom:8px"><input id="tok" type="password" placeholder="github_pat_... (اختياري)" autocomplete="off"><div class="row"><button class="btn" onclick="saveTok()">حفظ</button><button class="btn sec" onclick="clearTok()">مسح</button></div><p class="note" id="tokst"></p><button class="btn sec" style="width:100%;margin-top:14px" onclick="showMap()">رجوع للخريطة</button></div></div>
 </div>
 </div>
+ <div class="screen" id="door"><div class="pan"><h2>باب الحزمة</h2>
+<p class="note">اكتب فكرة في سطر، والباب يمشيها على ٩ مراحل. الحالة حقيقية: المرحلة بتتغيّر لما المسؤول عنها يشتغل عليها فعلًا.</p>
+<textarea id="idea" rows="3" placeholder="مثال: قصة عن رجل رجع بلده بعد ٢٠ سنة"></textarea>
+<button class="btn" id="pkgbtn" style="width:100%;margin-top:8px" onclick="startPkg()">شغّل الحزمة</button>
+<div id="pkgs"></div>
+<button class="btn sec" style="width:100%;margin-top:14px" onclick="showMap()">رجوع للخريطة</button>
+</div></div>
 <div id="shade" onclick="closeChat()"></div>
 <div id="sheet"><div id="sh"><img id="sav" alt=""><div class="w"><b id="snm"></b><span id="srl"></span></div><button onclick="load()">↻</button><button onclick="closeChat()">✕</button></div><div id="msgs"></div>
 <div id="sf"><p class="tip">الرسايل بتوصل خلال دقايق، مش لحظيًا. لو مستعجل ابعتها على واتساب.</p><div class="in"><textarea id="txt" rows="1" placeholder="اكتب للموظف..."></textarea><button id="go" onclick="send()">➤</button></div><label><input type="checkbox" id="ist"> كمهمة رسمية</label></div></div>
@@ -148,6 +169,7 @@ async function load(){
    else{const pg=Math.max(1,Math.ceil((st.comments||1)/100));const c=await api('/issues/1/comments?per_page=100&page='+pg);const hs=c.filter(x=>(x.body||'').startsWith('HQSTATE'));const b=hs.length?hs[hs.length-1].body:'';if(b.startsWith('HQSTATE'))S=JSON.parse(b.slice(7).trim())}
   }catch(e){}}
   if(cur){const th=ISS.filter(i=>chatOwner(i)===cur);await Promise.all(th.map(async i=>{await fetchC(i);await fetchBody(i.number)}))}
+  if($('door').classList.contains('on')){const pk=ISS.filter(i=>(i.title||'').startsWith('[HQ-PKG]'));await Promise.all(pk.map(i=>fetchC(i)))}
   if($('tasks').classList.contains('on')){
    const cands=ISS.filter(i=>i.number>1&&!chatOwner(i));
    await Promise.all(cands.map(async i=>{await fetchC(i);await fetchBody(i.number)}));
@@ -237,14 +259,14 @@ function drawRooms(){
   const a=agents();
   $('map').innerHTML='<div id="strip">'+ROOMS.map(r=>{const m=a.filter(x=>x.room===r);return '<div class="roomv" data-r="'+esc(r)+'">'+roomSVG(r,m)+'<div class="rchip"><span>'+esc(r)+'</span></div></div>'}).join('')+'</div>'
    +'<div class="hint">اسحب يمين وشمال تتمشى · دوس على أي مكتب تكلّم اللي قاعد عليه</div>'
-   +'<div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button></div>';
+   +'<div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button><button class="btn" onclick="showDoor()">باب الحزمة</button></div>';
   const st=$('strip');st.onscroll=()=>{const w=st.clientWidth||1;curRoom=Math.max(0,Math.min(ROOMS.length-1,Math.round(Math.abs(st.scrollLeft)/w)))};
 }
 
 function deskHtml(x){const off=x.status==='idle',u=unread(x.id);const now=x.now&&x.now.length?x.now[0]:(x.status==='active'?'شغّال دلوقتي':x.status==='waiting'?'مستني موعده'+(x.next?' '+new Date(x.next).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}):''):'مستني مهمة');
  return '<div class="desk'+(off?' off':'')+'" onclick="openChat(\''+x.id+'\')"><span class="dot st '+(x.status==='active'?'':x.status==='waiting'?'s':'i')+'"></span>'+(u?'<span class="badge">'+u+'</span>':'')+'<img class="av" src="'+face(x.id)+'" alt=""><div class="nm">'+esc(x.name)+'</div><div class="rl">'+esc(x.role)+'</div><div class="bub">'+esc(now)+'</div></div>'}
 function dots(){const c=$('car'),w=c.clientWidth||1,k=Math.max(0,Math.min(5,Math.round(Math.abs(c.scrollLeft)/w)));curRoom=k;$('dots').innerHTML=ROOMS.map((_,i)=>'<i class="'+(i===k?'on':'')+'"></i>').join('');$('rname').textContent=ROOMS[k]}
-function scr(n){['map','tasks','cfg'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
+function scr(n){['map','tasks','cfg','door'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
 function showMap(){scr('map')}
 function showTasks(){scr('tasks');drawTasks();load()}
 function enter(k){scr('map');requestAnimationFrame(()=>{const st=$('strip');if(!st)return;const r=st.children[k];if(r)st.scrollLeft=r.offsetLeft;curRoom=k})}
@@ -295,6 +317,43 @@ async function send(){
   catch(e){ if(a<2){await new Promise(r=>setTimeout(r,5000))} else {banner('الخدمة مزحومة دلوقتي، رسالتك محفوظة وهتترد. مش محتاج تكتبها تاني.',true)} }
  }
 }
+/* ---------- باب الحزمة ---------- */
+const STAGES=[
+ {k:'script',n:'السكريبت',who:'كاتب المحتوى'},
+ {k:'review',n:'المراجعة',who:'صلاح'},
+ {k:'voice',n:'الصوت',who:'مهندس الصوت'},
+ {k:'shots',n:'المشاهد',who:'ديكور ومروان'},
+ {k:'edit',n:'المونتاج',who:'المحرر'},
+ {k:'thumb',n:'الثمبنيل',who:'نور'},
+ {k:'meta',n:'الميتاداتا',who:'مسؤول النشر'},
+ {k:'publish',n:'النشر',who:'مسؤول النشر'},
+ {k:'numbers',n:'الأرقام بعد النشر',who:'مسؤول النشر'}
+];
+const STL={waiting:['مستنية',''],working:['شغالة','work'],done:['خلصت','done'],failed:['وقعت','fail']};
+function showDoor(){scr('door');drawPkgs();load()}
+function pkgIssues(){return ISS.filter(i=>(i.title||'').startsWith('[HQ-PKG]')&&i.state!=='closed').sort((a,b)=>b.number-a.number)}
+function stgMap(n){const cs=(CM[n]&&CM[n].c)||[],m={};cs.forEach(c=>{const b=c.body||'';if(!b.startsWith('HQSTG'))return;try{const j=JSON.parse(b.slice(5).trim());if(j&&j.s)m[j.s]=j}catch(e){}});return m}
+function drawPkgs(){
+ const P=pkgIssues();if(!P.length){$('pkgs').innerHTML='<div class="note">لسه مفيش حزم. اكتب فكرة فوق واضغط «شغّل الحزمة».</div>';return}
+ $('pkgs').innerHTML=P.map(i=>{
+  const idea=(i.title||'').replace(/^\[HQ-PKG\]\s*/,''),M=stgMap(i.number);
+  let done=0;STAGES.forEach(s=>{if(M[s.k]&&M[s.k].st==='done')done++});
+  const rows=STAGES.map((s,ix)=>{const st=M[s.k],lab=st?(STL[st.st]||['مستنية','']):STL.waiting;
+   const out=st&&st.out?'<div class="out">'+esc(String(st.out).slice(0,700))+'</div>':'';
+   const note=st&&st.note&&!st.out?'<div class="out">'+esc(st.note)+'</div>':'';
+   return '<div class="stgrow"><span class="stg '+lab[1]+'">'+(lab[1]==='done'?'✓':lab[1]==='work'?'⋯':lab[1]==='fail'?'!':ix+1)+'</span><div class="stn"><b>'+esc(s.n)+'</b> <span class="tag">'+esc(lab[0])+'</span><div class="who">'+esc(s.who)+'</div>'+out+note+'</div></div>'}).join('');
+  return '<div class="pkg"><b>'+esc(idea)+'</b><div class="pbar"><i style="width:'+Math.round(done/STAGES.length*100)+'%"></i></div><div class="note">'+arn(done)+' من '+arn(STAGES.length)+' خلصوا · #'+i.number+'</div>'+rows+'</div>'}).join('');
+}
+async function startPkg(){
+ const idea=$('idea').value.trim();
+ if(idea.length<6){banner('اكتب فكرة أطول من كده',true);return}
+ const b=$('pkgbtn');b.disabled=true;b.textContent='بيفتح الحزمة…';
+ const title='[HQ-PKG] '+idea.slice(0,50);
+ const body='HQPKG\nidea: '+idea+'\nat: '+new Date().toISOString();
+ try{await postIssue(title,body);$('idea').value='';banner('الحزمة اتفتحت — المراحل مستنية اللي مسؤول عنها');await load();drawPkgs()}
+ catch(e){banner('مقدرتش أفتح الحزمة دلوقتي، جرّب تاني',true)}
+ b.disabled=false;b.textContent='شغّل الحزمة';
+}
 function drawTasks(){
  const T=ISS.filter(i=>i.number>1&&!chatOwner(i)&&(BODIES[i.number]===undefined||(BODIES[i.number]||'').startsWith('HQ-TASK'))).map(i=>{const b=BODIES[i.number]||'',g=k=>{const m=b.match(new RegExp('^'+k+':\\s*(.*)$','m'));return m?m[1].trim():''};const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQTASK')||(c.body||'').startsWith('HQCHAT'));const last=cs[0]?cs[cs.length-1]:null;let st='new',res='';if(!CM[i.number]&&i.comments>0)st='loading';if(last){const m=last.body.match(/^status:\s*(\w+)/m);st=m?m[1]:'working';res=last.body.split('\n').filter((l,ix)=>ix>0&&!/^(status|assignee):/.test(l)).join('\n').trim()}return{n:i.number,title:i.title.replace(/^\[HQ\]\s*/,''),emp:g('الموظف'),st,res,at:i.created_at}});
  const L={loading:['بيتحمّل...','new'],new:['اتسجلت','new'],received:['اتسجلت','new'],delivered:['وصلت للموظف','work'],working:['شغال عليها','work'],done:['اتنفذت','done']};
@@ -307,5 +366,6 @@ load();setTimeout(()=>{flushOut()},4000);setInterval(()=>{if(!document.hidden)fl
 let IV=null;
 function cadence(){if(IV){clearInterval(IV);IV=null}if(!cur)return;const svcOn=!!SVC();IV=setInterval(()=>{if(!document.hidden){load();flushOut()}},(Object.keys(CM).some(k=>CM[k]&&CM[k].f)?9000:(svcOn?45000:300000)))}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastOK>60000)load()});
+setInterval(()=>{if(!document.hidden&&$('door').classList.contains('on'))load()},12000);
 </script>
 </body></html>
