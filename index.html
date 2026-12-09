@@ -85,6 +85,12 @@ main{flex:1;min-height:0;padding:6px}
 #ci{flex:1;font:inherit;font-size:15px;padding:10px 14px;border:1px solid #c9b78f;border-radius:99px;background:#fff}
 #cf button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:0 18px;background:var(--g2);color:#fff}
 ::view-transition-group(*){animation-duration:.28s}
+.chstrip{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:6px 10px;background:#0e261c;border-bottom:1px solid #0b1f17;scrollbar-width:none}
+.chstrip::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;flex-direction:column;gap:1px;background:#17392c;border:1px solid #2b5c46;border-radius:10px;padding:4px 10px;font-size:11px;line-height:1.35;white-space:nowrap}
+.chip b{font-size:11.5px;color:var(--gold);font-weight:700}
+.chip span{opacity:.9}
+.chip.up{background:transparent;border-style:dashed;opacity:.8}
 </style>
 </head>
 <body>
@@ -95,6 +101,7 @@ main{flex:1;min-height:0;padding:6px}
  <button id="back" hidden>← المبنى كله</button>
  <div class="tot"><span class="o" id="to"></span><span class="e" id="te"></span></div>
 </header>
+<div class="chstrip" id="chs"></div>
 <main><div id="b"></div></main>
 <div class="hint">اضغط على موظف للمحادثة · اضغط على القسم للتكبير · ✓ مخرجات · ✕ أخطاء</div>
 
@@ -393,6 +400,34 @@ async function boot(){
   document.getElementById('sub').textContent='مش قادر أجيب بيانات المقر دلوقتي';
  }
 }
+
+
+/* ===== شريط أرقام القنوات: أرقام حقيقية من stats.json، وغير كده «—» ===== */
+const CH_NAMES=['تقني','الملف 71','اختبر نفسك','حكايات جدو','قصص واقعيه'];
+function chChip(n,subs,views,up){
+ return '<div class="chip'+(up?' up':'')+'"><b>'+esc2(n)+'</b>'+
+  '<span>'+(subs==null?'—':ar(subs))+' مشترك</span>'+
+  '<span>'+(views==null?'—':ar(views))+' مشاهدة</span></div>';
+}
+async function loadStats(){
+ const box=document.getElementById('chs');
+ const paint=d=>{
+  const ch=(d&&d.channels)||[];
+  let h=ch.length?ch.map(c=>chChip(c.name,c.subs,c.views,false)).join('')
+   :CH_NAMES.map(n=>chChip(n,null,null,false)).join('');
+  h+=chChip('آخر تحديث',null,null,true).replace('<span>— مشترك</span><span>— مشاهدة</span>',
+    '<span>'+(d&&d.updated_at?new Date(d.updated_at).toLocaleString('ar-EG',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'من غير مصدر لسه')+'</span>');
+  box.innerHTML=h;
+ };
+ try{
+  const r=await fetch('stats.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw 0;
+  const d=await r.json();
+  if(!d||!d.channels||!d.channels.length)throw 0;
+  paint(d);
+ }catch(e){paint(null)}
+}
+loadStats();
 
 /* ===== public API: HQ.update({0:{o:12,e:1}, 5:{o:9,e:0}}) keyed by person index 0-25 ===== */
 boot();
