@@ -145,9 +145,9 @@ document.getElementById('sub').textContent=`${ar(people.length)} موظف · ${a
 function paint(){
  let to=0,te=0;const de=DEPTS.map(()=>0);
  B.querySelectorAll('.p').forEach(b=>{
-  const s=S[b.dataset.k];to+=s.o;te+=s.e;de[s.d]+=s.e;
-  b.querySelector('.o em').textContent=ar(s.o);
-  const e=b.querySelector('.e');e.querySelector('em').textContent=ar(s.e);
+  const s=S[b.dataset.k];to+=(s.o||0);te+=(s.e||0);de[s.d]+=(s.e||0);
+  b.querySelector('.o em').textContent=(s.o==null?'—':ar(s.o));
+  const e=b.querySelector('.e');e.querySelector('em').textContent=(s.e==null?'—':ar(s.e));
   e.classList.toggle('z',!s.e);b.classList.toggle('bad',s.e>=3);
  });
  B.querySelectorAll('.room').forEach((r,i)=>r.querySelector('.lamp').className='lamp '+(de[i]>=6?'r':de[i]>=3?'a':''));
@@ -173,13 +173,40 @@ back.onclick=()=>zoom(null);
 const C=document.getElementById('chat'),cm=document.getElementById('cm');let cur=0;
 function chat(i){
  cur=i;const p=people[i];
- document.getElementById('ca').innerHTML=face(p,i);
+ document.getElementById('ca').innerHTML=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
  document.getElementById('cn').textContent=p[0];
  document.getElementById('cr').textContent=p[1]+' · '+DEPTS[S[i].d][0];
- cm.innerHTML=`<div class="sys">محادثة مع ${p[0]} — ${p[1]}</div>`;
  C.hidden=false;document.getElementById('ci').focus();
+ cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
+ loadChat();
+ if(window.__ct)clearInterval(window.__ct);
+ window.__ct=setInterval(()=>{if(!C.hidden)loadChat()},3000);
 }
-const close=()=>{C.hidden=true};
+function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
+async function loadChat(){
+ const p=people[cur],id=p[6]||'';
+ try{
+  const list=(await jget('/api/issues')).issues||[];
+  const mine=list.filter(x=>(x.title||'').indexOf('[HQ-CHAT] '+id)===0);
+  const msgs=[];
+  for(const x of mine){
+   const d=await jget('/api/issue/'+x.number);
+   const raw=d.body||'';const body=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
+   msgs.push({at:x.created_at,k:'me',t:(body||'').trim()});
+   (d.comments||[]).forEach(c=>{const b=c.body||'';if(!/^HQ-?CHAT/.test(b))return;
+    const t=b.split('\n').slice(1).filter(l=>l.indexOf('status:')!==0).join('\n').trim();
+    const st=(b.match(/^status:\s*(\w+)/m)||[])[1]||'';
+    if(t)msgs.push({at:c.created_at,k:'them',t});
+    else if(st)msgs.push({at:c.created_at,k:'sys',t:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[st]||st)})});
+  }
+  msgs.sort((a,b)=>new Date(a.at)-new Date(b.at));
+  cm.innerHTML=msgs.length?msgs.map(m=>m.k==='me'?'<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>':'<div class="sys">'+esc2(m.t)+'</div>').join(''):'<div class="sys">محادثة مع '+p[0]+' — مفيش رسايل لسه</div>';
+  cm.scrollTop=cm.scrollHeight;
+ }catch(e){
+  if(!cm.querySelector('div'))cm.innerHTML='<div class="sys">مش قادر أجيب الرسايل دلوقتي</div>';
+ }
+}
+const close=()=>{C.hidden=true;if(window.__ct)clearInterval(window.__ct)};
 document.getElementById('cx').onclick=close;
 C.addEventListener('click',e=>{if(e.target===C)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){C.hidden?zoom(null):close()}});
@@ -190,7 +217,9 @@ document.getElementById('cf').onsubmit=e=>{
  const detail={id:cur,person:people[cur][0],role:people[cur][1],text};
  document.dispatchEvent(new CustomEvent('hq:message',{detail}));
  const p2=people[cur];
- fetch(SVC+'/api/issue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'[HQ-CHAT] '+(p2[6]||'hq')+' | '+p2[0],body:'HQ-CHAT\nإلى: '+p2[0]+'\n---\n'+text})}).catch(()=>{const w=document.createElement('div');w.className='sys';w.textContent='مش قادر أوصل الرسالة دلوقتي — جرّب تاني';cm.appendChild(w)});
+ fetch(SVC+'/api/issue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'[HQ-CHAT] '+(p2[6]||'hq')+' | '+p2[0],body:'HQ-CHAT\nإلى: '+p2[0]+'\n---\n'+text})})
+  .then(()=>setTimeout(loadChat,1500))
+  .catch(()=>{const w=document.createElement('div');w.className='sys';w.textContent='مش قادر أوصل الرسالة دلوقتي — جرّب تاني';cm.appendChild(w)});
 };
 
 /* ===== live data ===== */
@@ -199,12 +228,11 @@ async function jget(p){const r=await fetch(SVC+p,{cache:'no-cache'});if(!r.ok)th
 let ISS=[],BODIES={};
 function short(n){const w=String(n||'').trim().split(/\s+/);return w.slice(0,2).join(' ')}
 function numsFor(p){
- const id=p[6]||'',nm=p[0];let o=0,e=0;
+ const id=p[6]||'',nm=p[0];let o=0,e=0,hasO=false,hasE=false;
  ISS.forEach(i=>{const t=i.title||'';
-  if(t.indexOf('[HQ-CHAT]')===0){const m=t.match(/^\[HQ-CHAT\]\s*(\w+)/);if(m&&m[1]===id&&(i.comments||0)>0)o++}
-  else if(t.indexOf('[HQ]')===0&&i.state==='closed'&&(t.indexOf(nm)>=0||(id&&t.indexOf(id)>=0)))o++;
+  if(t.indexOf('[HQ]')===0&&(t.indexOf(nm)>=0||(id&&t.indexOf(id)>=0))){hasO=true;if(i.state==='closed')o++}
  });
- return {o,e};
+ return {o:hasO?o:null,e:hasE?e:null};
 }
 async function boot(){
  try{
