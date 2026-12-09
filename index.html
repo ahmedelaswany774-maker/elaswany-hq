@@ -22,7 +22,7 @@ header small{display:block;font-size:11px;opacity:.8;font-weight:400}
 #back{font:inherit;font-size:12px;font-weight:700;color:var(--g);background:var(--gold);border:0;border-radius:99px;padding:6px 12px}
 #back[hidden]{display:none}
 main{flex:1;min-height:0;padding:6px}
-#b{height:100%;display:grid;gap:6px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);
+#b{height:100%;display:grid;gap:6px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,1fr);
  background:#0b1f17;border:3px solid #0b1f17;border-radius:12px}
 @media(min-width:900px){#b{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}header{padding:10px 24px}header h1{font-size:18px}}
 #b.zoom{grid-template-columns:1fr;grid-template-rows:1fr}
@@ -96,8 +96,8 @@ main{flex:1;min-height:0;padding:6px}
 /* ===== DATA: replace names/roles/colors with your real team =====
  person = [short name, role, type (m=man, f=woman, h=hijab), skin 0-3, shirt color, glasses?] */
 let DEPTS=[];
-const ROOM_ORDER=["الإدارة التنفيذية", "الإنتاج الإبداعي", "القنوات والنشر", "التقنية والأنظمة", "الجودة والمراجعة", "النمو والعملاء"];
-const ROOM_COLORS=["#d8c19b","#e0c9b0","#d6c3c3","#c3d3d6","#d9cdb8","#cfd6b8"];
+const ROOM_ORDER=["الإدارة التنفيذية", "الإنتاج الإبداعي", "القنوات والنشر", "التقنية والأنظمة", "الجودة والمراجعة", "النمو والعملاء", "الاستشاريين"];
+const ROOM_COLORS=["#d8c19b","#e0c9b0","#d6c3c3","#c3d3d6","#d9cdb8","#cfd6b8","#d6cbdc"];
 
 const SK=['#f1c9a5','#e3b07f','#c68642','#8d5524'],HR=['#1b1b1b','#3a2416','#5a3825','#241a14'];
 const ar=n=>n.toLocaleString('ar-EG');
@@ -270,9 +270,12 @@ async function boot(){
   const st=await jget('/api/issue/1');
   const hs=(st.comments||[]).filter(c=>(c.body||'').startsWith('HQSTATE'));
   const S0=hs.length?JSON.parse(hs[hs.length-1].body.slice(7).trim()):null;
-  if(!S0||!S0.agents)throw new Error('no state');
-  DEPTS=ROOM_ORDER.map((r,i)=>{const m=S0.agents.filter(a=>a.room===r);
-   return [r,ROOM_COLORS[i],m.map((a,ix)=>[short(a.name),a.role||r,(ix%2?'f':'m'),ix%4,'#2f6f55',0,a.id])]});
+  if(!S0)throw new Error('no state');
+  /* يدعم الصيغتين: agents الكاملة أو a المضغوطة */
+  const AGS=(S0.agents||(S0.a||[]).map(x=>({id:x.i,name:x.n,role:x.ro||'',room:x.rm}))).filter(a=>a&&a.room);
+  if(!AGS.length)throw new Error('no agents');
+  DEPTS=ROOM_ORDER.map((r,i)=>{const m=AGS.filter(a=>a.room===r);
+   return [r,ROOM_COLORS[i],m.map((a,ix)=>[short(a.name||''),a.role||r,(ix%2?'f':'m'),ix%4,'#2f6f55',0,a.id])]});
   build();
   people.forEach((p,ix)=>{const n=numsFor(p);S[ix].o=n.o;S[ix].e=n.e});
   paint();
