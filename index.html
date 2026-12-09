@@ -61,6 +61,41 @@ header h1{margin:0;font-size:14px;font-weight:800;flex:1;line-height:1.25}header
 .rchip{position:absolute;top:8px;left:0;right:0;text-align:center;pointer-events:none}
 .rchip span{display:inline-block;background:#0f3d2e;color:#f4efe2;font-size:12px;font-weight:800;padding:5px 13px;border-radius:999px;border:1px solid rgba(201,162,39,.65)}
 #map .hint{color:rgba(244,239,226,.7);font-size:11px;margin:6px 0 0;text-align:center}
+/* company overview */
+#co{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 10px 0}
+.dept{border-radius:14px;padding:8px 8px 6px;border:2px solid rgba(15,61,46,.35);cursor:pointer;min-height:110px;display:flex;flex-direction:column}
+.dept .dh{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.dept .dh b{font-size:11.5px;line-height:1.2;flex:1;color:#12302a}
+.dept .dh span{font-size:10.5px;background:rgba(15,61,46,.13);border-radius:9px;padding:0 6px;font-weight:800;color:#0f3d2e}
+.dept .df{display:flex;flex-wrap:wrap;gap:3px;direction:ltr;justify-content:center;margin-top:auto}
+.dept .df img{width:30px;height:30px;border-radius:50%;border:2px solid #fffdf6;background:var(--g)}
+.dept .df img.off{opacity:.6;filter:grayscale(.3)}
+#cnt{font-size:11px;font-weight:800;background:rgba(201,162,39,.18);border:1px solid rgba(201,162,39,.55);color:var(--au);border-radius:12px;padding:2px 8px;white-space:nowrap}
+#dept{display:none;flex-direction:column;position:absolute;inset:0;background:#0b2e22}#dept.on{display:flex}
+#dbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--iv);flex:none}
+#dbar .t{flex:1;font-weight:800;color:var(--g);font-size:15px}
+#dstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#efe4d0,#e0cfb2 62%,#d8c3a4)}
+#dstage svg{width:100%;height:100%;display:block}
+@media (min-width:760px){
+ #co{grid-template-columns:repeat(3,1fr);gap:12px;padding:14px}
+ #co .dept{min-height:172px;padding:12px}
+ .dept .dh b{font-size:14px}.dept .dh span{font-size:12px}
+ .dept .df{gap:5px}.dept .df img{width:40px;height:40px}
+}
+/* wide screens: rooms side by side on a wall that continues the room's own texture */
+.roomv{background:linear-gradient(180deg,#efe4d0 0%,#efe4d0 40%,#e4d3b7 62%,#d8c3a4 100%)}
+@media (min-width:760px){
+ #map{background:linear-gradient(180deg,#f4ecdc,#e6d6bd 40%,#d9c6a8)}
+ #map .hint{color:#5c6a62}
+ .roomv{width:50%}
+ #strip{gap:0}
+ .rchip span{font-size:13px;padding:6px 16px}
+}
+@media (min-width:1180px){ .roomv{width:33.3333%} }
+@media (min-width:760px){
+ #map .row{margin:10px auto 16px;max-width:620px}
+}
+
 #map .row{margin:8px 12px 14px}
 /* sheet */
 #shade{position:fixed;inset:0;background:rgba(10,30,22,.45);display:none;z-index:20}#shade.on{display:block}
@@ -109,7 +144,7 @@ input[type=password]{width:100%;font:16px Cairo;padding:12px;border:1.5px solid 
 </head>
 <body>
 <div id="app">
-<header><div class="logo">TeN</div><h1>مقر Elaswany Studios<small>كلّم أي موظف من مكانه</small></h1><div id="live"><span class="dot i" id="ld"></span><span id="lt">...</span></div><button class="hb" id="rf" onclick="load()" title="تحديث">↻</button><button class="hb" id="gear">⚙</button></header>
+<header><div class="logo">TeN</div><h1>مقر Elaswany Studios<small>كلّم أي موظف من مكانه</small></h1><div id="cnt">٢٦ موظف</div><div id="live"><span class="dot i" id="ld"></span><span id="lt">...</span></div><button class="hb" id="rf" onclick="load()" title="تحديث">↻</button><button class="hb" id="gear">⚙</button></header>
 <div id="banner"></div>
 <div id="stage">
  <div class="screen on" id="map"></div>
@@ -124,6 +159,7 @@ input[type=password]{width:100%;font:16px Cairo;padding:12px;border:1.5px solid 
 <button class="btn" id="pkgbtn" style="width:100%;margin-top:8px" onclick="startPkg()">شغّل الحزمة</button>
 <div id="pkgs"></div>
 <button class="btn sec" style="width:100%;margin-top:14px" onclick="showMap()">رجوع للخريطة</button>
+<div id="dept"><div id="dbar"><button class="hb" style="color:var(--g);border-color:var(--g)" onclick="showCompany()">◂ الشركة</button><div class="t" id="dname"></div></div><div id="dstage"></div></div>
 </div></div>
 <div id="shade" onclick="closeChat()"></div>
 <div id="sheet"><div id="sh"><img id="sav" alt=""><div class="w"><b id="snm"></b><span id="srl"></span></div><button onclick="load()">↻</button><button onclick="closeChat()">✕</button></div><div id="msgs"></div>
@@ -189,7 +225,7 @@ function render(){
  const a=agents();
  const age=S?(Date.now()-new Date(S.at))/60000:null;
  if(!S){$('lt').textContent='مفيش بيانات';$('ld').className='dot x'}else{$('lt').textContent=(age<1?'محدّث الآن':'محدّث قبل '+Math.round(age)+' د');$('ld').className='dot'+(age>25?' x':age>12?' s':'');if(age>10)banner('آخر تحديث للحالة من '+ago(S.at)+' — الأرقام ممكن تكون متأخرة.',true)}
- if(!S){$('map').innerHTML='<div class="note" style="padding:60px 24px;text-align:center;font-size:16px;line-height:1.9">مش قادر أجيب بيانات المقر دلوقتي.<br>بحاول تاني لوحدي — استنى لحظة.</div>'}else{drawRooms()}
+ if(!S){$('map').innerHTML='<div class="note" style="padding:60px 24px;text-align:center;font-size:16px;line-height:1.9">مش قادر أجيب بيانات المقر دلوقتي.<br>بحاول تاني لوحدي — استنى لحظة.</div>'}else{drawCompany()}
 
  if(cur)drawChat();
  drawTasks();
@@ -255,21 +291,33 @@ function roomSVG(room,people){
     ${desks}
   </svg>`;
 }
-function drawRooms(){
-  const a=agents();
-  $('map').innerHTML='<div id="strip">'+ROOMS.map(r=>{const m=a.filter(x=>x.room===r);return '<div class="roomv" data-r="'+esc(r)+'">'+roomSVG(r,m)+'<div class="rchip"><span>'+esc(r)+'</span></div></div>'}).join('')+'</div>'
-   +'<div class="hint">اسحب يمين وشمال تتمشى · دوس على أي مكتب تكلّم اللي قاعد عليه</div>'
-   +'<div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button><button class="btn" onclick="showDoor()">باب الحزمة</button></div>';
-  const st=$('strip');st.onscroll=()=>{const w=st.clientWidth||1;curRoom=Math.max(0,Math.min(ROOMS.length-1,Math.round(Math.abs(st.scrollLeft)/w)))};
+function drawCompany(){
+ const a=agents();
+ $('map').innerHTML='<div id="co">'+ROOMS.map((r,i)=>{
+   const m=a.filter(x=>x.room===r);
+   const f=m.map(p=>'<img src="'+face(p.id)+'" class="'+(p.status==='idle'?'off':'')+'" alt="" onclick="event.stopPropagation();openChat(\''+p.id+'\')">').join('');
+   return '<div class="dept c'+i+'" onclick="enter('+i+')"><div class="dh"><b>'+esc(r)+'</b><span>'+arn(m.length)+'</span></div><div class="df">'+f+'</div></div>';
+ }).join('')+'</div>'
+  +'<div class="hint">دوس على قسم تشوف أوضته · دوس على وش تكلّم صاحبه</div>'
+  +'<div class="row"><button class="btn sec" onclick="showTasks()">المهام الرسمية</button><button class="btn" onclick="showDoor()">باب الحزمة</button></div>';
+ const t=agents().length;$('cnt').textContent=arn(t)+' موظف';
 }
-
+function showCompany(){scr('map');drawCompany()}
+function showDept(k){
+ const r=ROOMS[k],m=agents().filter(x=>x.room===r);
+ const n=m.length;
+ const vb=n<=2?'0 140 390 470':n<=4?'0 100 390 560':'0 30 390 720';
+ $('dname').textContent=r+' · '+arn(n);
+ $('dstage').innerHTML=roomSVG(r,m).replace('viewBox="0 0 390 780"','viewBox="'+vb+'"');
+ scr('dept');
+}
 function deskHtml(x){const off=x.status==='idle',u=unread(x.id);const now=x.now&&x.now.length?x.now[0]:(x.status==='active'?'شغّال دلوقتي':x.status==='waiting'?'مستني موعده'+(x.next?' '+new Date(x.next).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}):''):'مستني مهمة');
  return '<div class="desk'+(off?' off':'')+'" onclick="openChat(\''+x.id+'\')"><span class="dot st '+(x.status==='active'?'':x.status==='waiting'?'s':'i')+'"></span>'+(u?'<span class="badge">'+u+'</span>':'')+'<img class="av" src="'+face(x.id)+'" alt=""><div class="nm">'+esc(x.name)+'</div><div class="rl">'+esc(x.role)+'</div><div class="bub">'+esc(now)+'</div></div>'}
 function dots(){const c=$('car'),w=c.clientWidth||1,k=Math.max(0,Math.min(5,Math.round(Math.abs(c.scrollLeft)/w)));curRoom=k;$('dots').innerHTML=ROOMS.map((_,i)=>'<i class="'+(i===k?'on':'')+'"></i>').join('');$('rname').textContent=ROOMS[k]}
-function scr(n){['map','tasks','cfg','door'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
+function scr(n){['map','tasks','cfg','door','dept'].forEach(s=>$(s).classList.toggle('on',s===n));$('rooms').classList.remove('on')}
 function showMap(){scr('map')}
 function showTasks(){scr('tasks');drawTasks();load()}
-function enter(k){scr('map');requestAnimationFrame(()=>{const st=$('strip');if(!st)return;const r=st.children[k];if(r)st.scrollLeft=r.offsetLeft;curRoom=k})}
+function enter(k){showDept(k)}
 $('gear').onclick=()=>{scr('cfg');tokst()};
 function tokst(){const v=localStorage.getItem('hqsvc'),t=localStorage.getItem('hqtok');$('svc').value=v||'';$('tokst').textContent=v?'الإرسال بضغطة واحدة شغّال عن طريق الخدمة.':t?'الإرسال المباشر شغّال بالمفتاح.':'الإرسال حاليًا بيفتح GitHub وتضغط Submit. خدمة الإرسال أو المفتاح بيخلّوه بضغطة واحدة.'}
 function saveTok(){const sv=$('svc').value.trim(),v=$('tok').value.trim();if(sv)localStorage.setItem('hqsvc',sv.replace(/\/$/,''));else localStorage.removeItem('hqsvc');if(v)localStorage.setItem('hqtok',v);$('tok').value='';tokst();load()}
