@@ -126,7 +126,7 @@ function restore(){if(S)return;try{const c=JSON.parse(localStorage.getItem('hqca
 async function load(){
  try{
   let list=null,src='service';
-  if(SVC()){try{const j=await svcGet('/api/issues');list=(j.issues||[]).map(i=>({number:i.number,title:i.title,comments:i.comments,updated_at:i.updated_at,created_at:i.created_at,user:{login:OWN}}))}catch(e){list=null}}
+  if(SVC()){try{const j=await svcGet('/api/issues');list=(j.issues||[]).map(i=>({number:i.number,title:i.title,comments:i.comments,state:i.state,updated_at:i.updated_at,created_at:i.created_at,user:{login:OWN}}))}catch(e){list=null}}
   if(!list){src='github';const iss=await api('/issues?state=all&per_page=100&sort=updated&direction=desc');list=iss.filter(i=>!i.pull_request&&(AUTH.includes(i.user.login)||i.number===1))}
   ISS=list;
   const st=ISS.find(i=>i.number===1);
@@ -144,7 +144,7 @@ async function load(){
 }
 function agents(){return S?S.agents:[]}
 function chats(id){ // messages for employee id
- const out=[];for(const i of ISS){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);if(!m||m[1]!==id||!AUTH.includes(i.user.login))continue;
+ const out=[];for(const i of ISS){const m=(i.title||'').match(/^\[HQ-CHAT\]\s*(\w+)/);if(!m||m[1]!==id||!AUTH.includes(i.user.login)||i.state==='closed')continue;
   const raw=(i.body||BODIES[i.number]||''),pr=raw.split('\n---\n'),body=(pr.length>1?pr[1]:raw.replace(/^HQ-CHAT[^\n]*\n(?:[^\n]*\n)?/,'')).trim();const cs=(CM[i.number]?CM[i.number].c:[]).filter(c=>(c.body||'').startsWith('HQCHAT'));
   out.push({n:i.number,at:i.created_at,text:body,cs})}
  return out.sort((a,b)=>new Date(a.at)-new Date(b.at))}
