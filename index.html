@@ -66,6 +66,13 @@ main{flex:1;min-height:0;padding:6px}
  background:linear-gradient(#d6a56d,#b98550);border-bottom:3px solid #8c5f33;font-size:var(--t)}
 .desk b{display:block;line-height:1.2;font-weight:700;background:var(--cream);border-radius:3px;padding:0 .2em}
 .desk small{display:none;font-size:.85em;color:#fff;line-height:1.2;margin-top:.1em}
+.desk .ans{display:block;font-size:calc(var(--t)*.72);opacity:.85;font-weight:700;margin-top:1px;line-height:1.15;white-space:nowrap;overflow:hidden}
+.desk .dot{display:inline-block;width:.42em;height:.42em;border-radius:50%;margin-inline-start:.25em;vertical-align:middle}
+.desk .dot.on{background:#3fbf6f;box-shadow:0 0 4px #3fbf6f}
+.desk .dot.off{background:#8d8d8d}
+.cbanner{flex:0 0 auto;margin:6px 10px 0;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;
+ background:rgba(201,162,75,.15);border:1px solid rgba(201,162,75,.5);color:#f3d27a;text-align:start}
+.cbanner[hidden]{display:none}
 #b.zoom .desk small{display:block}
 .nm{display:flex;gap:.3em;margin-top:.25em;font-size:var(--t);font-weight:700;color:#fff}
 .nm i{font-style:normal;border-radius:99px;padding:0 .45em;line-height:1.5;white-space:nowrap}
@@ -123,6 +130,7 @@ main{flex:1;min-height:0;padding:6px}
 
 <div id="chat" hidden><div class="sh">
  <header><span class="av" id="ca"></span><h1><span id="cn"></span><small id="cr"></small></h1><span class="sp"></span><button id="cx" aria-label="إغلاق">✕</button></header>
+ <div id="cbanner" class="cbanner" hidden></div>
  <div id="tk"></div>
  <div id="cm"></div>
  <form id="cf"><input id="ci" placeholder="اكتب رسالة…" autocomplete="off"><button>إرسال</button></form>
@@ -169,7 +177,7 @@ function build(){
    const i=k++;people.push(p);S.push({o:0,e:0,d:di});
    const b=document.createElement('button');b.className='p';b.dataset.k=i;b.dataset.id=p[6]||'';
    const av=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
-   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}</b><small>${p[1]}</small></span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
+   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}<i class="dot ${IS_ON(p[6])?'on':'off'}"></i></b><small>${p[1]}</small>${ANS_NOTE(p[6])?'<small class="ans">بيجاوب عليه مكتب المدير</small>':''}</span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
    st.appendChild(b);
   });
   B.appendChild(r);
@@ -229,7 +237,10 @@ function chat(i){
  cur=i;const p=people[i];
  document.getElementById('ca').innerHTML=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
  document.getElementById('cn').textContent=p[0];
- document.getElementById('cr').textContent=p[1]+' · '+DEPTS[S[i].d][0];
+ document.getElementById('cr').textContent=p[1]+' · '+DEPTS[S[i].d][0]+(ANS_NOTE(p[6])?' · بيجاوب عليه مكتب المدير':'');
+ const bn=document.getElementById('cbanner');
+ bn.hidden=!ANS_NOTE(p[6]);
+ bn.textContent=ANS_NOTE(p[6])?'الموظف ده لسه مش موصول — الرسالة هتوصل لمكتب المدير':'';
  C.hidden=false;document.getElementById('ci').focus();
  cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
   renderTasks(p);
@@ -349,6 +360,10 @@ async function jget(p){const r=await fetch(SVC+p,{cache:'no-cache'});if(!r.ok)th
    Anonymous GitHub API = 60 requests/hour per IP, so the fallback is throttled to once a
    minute (window.__ghAt). Each run costs 2 calls: list + comments of the newest thread. */
 const GH='https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq';
+/* المكاتب اللي وكيلها بيرد بنفسه — فاضية دلوقتي: كل الردود من مكتب المدير */
+const SELF_ANSWER=[];
+const ANS_NOTE=id=>SELF_ANSWER.indexOf(id)<0;
+const IS_ON=id=>SELF_ANSWER.indexOf(id)>=0;
 async function ghJson(p){const r=await fetch(GH+p,{cache:'no-cache'});if(!r.ok)throw new Error('gh '+r.status);return r.json()}
 async function loadChatViaGitHub(id){
  if(window.__ghAt&&Date.now()-window.__ghAt<60000)return null;   // throttle: once a minute
