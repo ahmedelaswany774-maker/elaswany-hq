@@ -104,6 +104,10 @@ main{flex:1;min-height:0;padding:6px}
 .fbwarn{margin:4px 10px 0;font-size:10.5px;line-height:1.3;color:#f3d27a;background:rgba(201,162,75,.12);
  border:1px solid rgba(201,162,75,.45);border-radius:8px;padding:3px 8px;text-align:start}
 .fbsrc{font-size:9.5px;opacity:.6;margin:3px 10px 0;text-align:start}
+.ob{display:flex;flex-direction:column;gap:2px;align-self:flex-start;background:#2f6f55;color:#fff;border-radius:10px;padding:6px 10px;max-width:85%}
+.ob .st{font-size:10.5px;opacity:.9}
+.ob .st.red{color:#ffb3a7;font-weight:700}
+.ob .st.dim{opacity:.75}
 </style>
 </head>
 <body>
@@ -243,6 +247,7 @@ function chat(i){
  bn.textContent=ANS_NOTE(p[6])?'الموظف ده لسه مش موصول — الرسالة هتوصل لمكتب المدير':'';
  C.hidden=false;document.getElementById('ci').focus();
  cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
+ if(typeof renderOb==="function")renderOb();
   renderTasks(p);
  window.__mine=null;window.__backoff=0;
  loadChat(true);
@@ -304,6 +309,7 @@ async function loadChat(full){
   const lastThem=msgs.filter(m=>m.k==='them').map(m=>new Date(m.at).getTime()).pop()||0;
   if(!window.__pend||lastThem>(window.__pend||0))window.__pend=0;
   cm.innerHTML=msgs.length?msgs.map(m=>m.k==='me'?'<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>':'<div class="sys">'+esc2(m.t)+'</div>').join(''):'<div class="sys">محادثة مع '+p[0]+' — مفيش رسايل لسه</div>';
+ if(typeof renderOb==="function")renderOb();
   if(window.__pend)showTyping();else clearTyping();
   cm.scrollTop=cm.scrollHeight;
  }catch(e){
@@ -316,6 +322,7 @@ async function loadChat(full){
     window.__mine={nums:fb.nums,msgs:fb.msgs};
     const ms=fb.msgs.slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
     cm.innerHTML=ms.map(m=>m.k==='me'?'<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>':'<div class="sys">'+esc2(m.t)+'</div>').join('');
+ if(typeof renderOb==="function")renderOb();
     cm.scrollTop=cm.scrollHeight;
    } else if(!cm.querySelector('#busy')){
     const w=document.createElement('div');w.className='sys';w.id='busy';
@@ -330,26 +337,65 @@ const close=()=>{C.hidden=true;clearTimeout(window.__t)};
 document.getElementById('cx').onclick=close;
 C.addEventListener('click',e=>{if(e.target===C)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){C.hidden?zoom(null):close()}});
+/* ===== طابور الإرسال: الرسالة تتحفظ الأول ومتضيعش ===== */
+const OB_KEY='hq_outbox_v1',OB_DELAYS=[5,15,30,60];
+const obGet=()=>{try{return JSON.parse(localStorage.getItem(OB_KEY)||'[]')}catch(e){return[]}};
+const obSet=a=>{try{localStorage.setItem(OB_KEY,JSON.stringify(a))}catch(e){}};
+function obAdd(m){const a=obGet();a.push(m);obSet(a)}
+function obUpd(id,patch){const a=obGet();const i=a.findIndex(x=>x.id===id);if(i>=0){a[i]=Object.assign(a[i],patch);obSet(a)}}
+function obDel(id){obSet(obGet().filter(x=>x.id!==id))}
+function obBubble(m){
+ const el=document.createElement('div');el.className='ob';
+ el.dataset.ob=m.id;
+ const bad=m.state==='failed';
+ el.innerHTML='<span class="txt">'+esc2(m.text)+'</span><span class="st '+(bad?'red':'dim')+'">'+
+  (bad?'موصلتش — دوس لإعادة المحاولة':'لسه بتبعت…')+'</span>';
+ if(bad)el.onclick=()=>{obUpd(m.id,{state:'sending',tries:0,next:0});renderOb();flushOb()};
+ return el;
+}
+function renderOb(){
+ if(!cm)return;
+ cm.querySelectorAll('.ob').forEach(x=>x.remove());
+ obGet().filter(m=>m.person===cur).forEach(m=>cm.appendChild(obBubble(m)));
+ cm.scrollTop=cm.scrollHeight;
+}
+let obBusy=false;
+function obBtn(dis){const b=document.querySelector('#cf button');if(b)b.disabled=dis}
+async function flushOb(){
+ if(obBusy)return;
+ const a=obGet();if(!a.length)return;
+ const m=a[0];
+ if(m.next&&Date.now()<m.next){clearTimeout(window.__obT);window.__obT=setTimeout(flushOb,1500);return}
+ obBusy=true;obBtn(true);
+ try{
+  const r=await fetch(SVC+'/api/issue',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({title:'[HQ-CHAT] '+m.emp+' | '+m.name,body:'HQ-CHAT\nإلى: '+m.name+'\n---\n'+m.text})});
+  if(!r.ok){const t=await r.text().catch(()=>'');const e=new Error('HTTP '+r.status);e.code=r.status;throw e}
+  obDel(m.id);window.__mine=null;
+  if(m.person===cur){clearTyping();renderOb();setTimeout(()=>loadChat(true),900)}
+ }catch(err){
+  const tries=(m.tries||0)+1;
+  const delay=OB_DELAYS[Math.min(tries-1,OB_DELAYS.length-1)];
+  const final=tries>=OB_DELAYS.length;
+  obUpd(m.id,{tries,next:Date.now()+delay*1000,state:final?'failed':'sending',err:String((err&&err.message)||err).slice(0,60)});
+  if(m.person===cur){clearTyping();renderOb()}
+  if(!final){clearTimeout(window.__obT);window.__obT=setTimeout(flushOb,delay*1000)}
+ }
+ finally{obBusy=false;obBtn(false)}
+}
+window.addEventListener('online',()=>{obGet().forEach(m=>obUpd(m.id,{next:0}));flushOb()});
+setInterval(()=>{const a=obGet();if(a.length&&(!a[0].next||Date.now()>=a[0].next))flushOb()},10000);
+
 document.getElementById('cf').onsubmit=e=>{
- e.preventDefault();const inp=document.getElementById('ci'),text=inp.value.trim();if(!text)return;
- const d=document.createElement('div');d.textContent=text;cm.appendChild(d);cm.scrollTop=cm.scrollHeight;inp.value='';
- /* hook: send to your backend / bot here */
- const detail={id:cur,person:people[cur][0],role:people[cur][1],text};
- document.dispatchEvent(new CustomEvent('hq:message',{detail}));
+ e.preventDefault();
+ const inp=document.getElementById('ci'),text=inp.value.trim();if(!text)return;
  const p2=people[cur];
- window.__pend=Date.now();
- showTyping();
- fetch(SVC+'/api/issue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'[HQ-CHAT] '+(p2[6]||'hq')+' | '+p2[0],body:'HQ-CHAT\nإلى: '+p2[0]+'\n---\n'+text})})
-  .then(async r=>{
-   if(!r.ok){const t=await r.text().catch(()=>'');throw new Error('HTTP '+r.status+' '+t.slice(0,80))}
-   window.__mine=null;setTimeout(()=>loadChat(true),1200);
-  })
-  .catch(err=>{
-   window.__pend=0;clearTyping();
-   const w=document.createElement('div');w.className='sys';
-   w.textContent='الرسالة موصلتش للخدمة ('+String(err.message||err).slice(0,60)+') — جرّب تاني';
-   cm.appendChild(w);cm.scrollTop=cm.scrollHeight;
-  });
+ obAdd({id:'m'+Date.now()+Math.random().toString(36).slice(2,6),person:cur,emp:(p2[6]||'hq'),
+  name:p2[0],text,at:Date.now(),tries:0,next:0,state:'sending'});
+ inp.value='';inp.focus();
+ renderOb();
+ window.__pend=Date.now();showTyping();
+ flushOb();
 };
 
 /* ===== live data ===== */
