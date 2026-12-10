@@ -2,7 +2,7 @@
 // Secrets live only in the Render environment: GITHUB_TOKEN (repo access) and HQ_KEY (page key).
 // Nothing here is public: every /api route needs the X-HQ-KEY header, and the repo is private.
 import http from 'node:http';
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, createHmac, randomBytes } from 'node:crypto';
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.GITHUB_TOKEN || '';
@@ -25,12 +25,41 @@ function rateLimited(ip) {
   return arr.length > RATE_MAX;
 }
 
-function keyOk(given) {
+function masterOk(given) {
   if (!KEY || !given) return false;
   const a = Buffer.from(String(given));
   const b = Buffer.from(KEY);
   if (a.length !== b.length) return false;
   try { return timingSafeEqual(a, b); } catch { return false; }
+}
+
+// One-tap login: a short-lived, single-use link token is exchanged for a device session.
+// Tokens are HMAC-signed with a secret derived from HQ_KEY, so rotating HQ_KEY kills every link and session.
+// The key itself never leaves the server. Minting needs the master key; a session cannot mint.
+const LINK_TTL_MS = Number(process.env.LINK_TTL_MS || 15 * 60 * 1000);
+const SESSION_TTL_MS = Number(process.env.SESSION_TTL_MS || 30 * 24 * 3600 * 1000);
+const usedLinks = new Map();
+const b64u = (b) => Buffer.from(b).toString('base64url');
+function sign(kind, extra, ttl) {
+  const payload = b64u(JSON.stringify({ k: kind, exp: Date.now() + ttl, ...extra }));
+  const mac = createHmac('sha256', 'hq-link:' + KEY).update(payload).digest('base64url');
+  return kind + '1.' + payload + '.' + mac;
+}
+function verify(token, kind) {
+  if (!KEY || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== kind + '1') return null;
+  const mac = createHmac('sha256', 'hq-link:' + KEY).update(parts[1]).digest('base64url');
+  const x = Buffer.from(mac), y = Buffer.from(parts[2]);
+  if (x.length !== y.length || !timingSafeEqual(x, y)) return null;
+  let p;
+  try { p = JSON.parse(Buffer.from(parts[1], 'base64url').toString()); } catch { return null; }
+  if (!p || p.k !== kind || !(p.exp > Date.now())) return null;
+  return p;
+}
+function keyOk(given) {
+  if (masterOk(given)) return true;
+  return !!verify(String(given || ''), 's');
 }
 
 async function gh(path, opts = {}) {
@@ -118,6 +147,24 @@ const server = http.createServer(async (req, res) => {
   if (!ORIGINS.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' }, origin);
   if (rateLimited(ip)) return send(res, 429, { error: 'rate_limited' }, origin);
   if (!TOKEN || !KEY) return send(res, 500, { error: 'server_misconfigured' }, origin);
+
+  // POST /api/redeem {token}: exchange a one-time link token for a device session (no key header needed).
+  if (req.method === 'POST' && url.pathname === '/api/redeem') {
+    let payload;
+    try { payload = JSON.parse((await readBody(req)) || '{}'); } catch { return send(res, 400, { error: 'bad_json' }, origin); }
+    const p = verify(String(payload.token || ''), 'l');
+    if (!p) return send(res, 401, { error: 'link_invalid_or_expired' }, origin);
+    const now = Date.now();
+    for (const [id, exp] of usedLinks) if (exp < now) usedLinks.delete(id);
+    if (usedLinks.has(p.id)) return send(res, 401, { error: 'link_already_used' }, origin);
+    usedLinks.set(p.id, p.exp);
+    return send(res, 200, { session: sign('s', { id: randomBytes(6).toString('hex') }, SESSION_TTL_MS), expires_in: Math.floor(SESSION_TTL_MS / 1000) }, origin);
+  }
+  // POST /api/link-mint: master key only. Returns a single-use token valid for LINK_TTL_MS.
+  if (req.method === 'POST' && url.pathname === '/api/link-mint') {
+    if (!masterOk(req.headers['x-hq-key'])) return send(res, 401, { error: 'unauthorized' }, origin);
+    return send(res, 200, { token: sign('l', { id: randomBytes(8).toString('hex') }, LINK_TTL_MS), expires_in: Math.floor(LINK_TTL_MS / 1000) }, origin);
+  }
   if (!keyOk(req.headers['x-hq-key'])) return send(res, 401, { error: 'unauthorized' }, origin);
 
   try {
