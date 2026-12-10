@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           git config user.name "hq-bot"
           git config user.email "hq-bot@users.noreply.github.com"
-          if git diff --quiet -- issue-counts.json; then echo "no change"; exit 0; fi
           git add issue-counts.json
+          if git diff --cached --quiet -- issue-counts.json; then echo "no change"; exit 0; fi
           git commit -m "chore: issue counts $(date -u +%H:%MZ)"
           git push
