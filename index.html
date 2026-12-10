@@ -281,16 +281,18 @@ function renderTasks(p){
  const mine=all.filter(hit), open=mine.filter(t=>t.state!=='closed'), done=mine.filter(t=>t.state==='closed');
  const unk=all.filter(t=>t.state!=='closed'&&!t.assignee&&!hit(t));
  let h='<h3>بيعمل إيه</h3>';
- if(open.length)h+='<div>'+esc2(open[0].title.replace('[HQ]','').trim())+'</div>';
+ const real=open.filter(function(t){return (t.title||'').indexOf('[HQ-CHAT]')!==0});
+ if(real.length)h+='<div>'+esc2(tTitle(real[0]))+'</div>';
+ else if(open.length)h+='<div class="none">مفيش مهمة محددة — عنده رسايل مفتوحة</div>';
  else if(unk.length)h+='<div class="none">غير محدد</div>';
  else h+='<div class="none">مفيش مهام مسجّلة</div>';
  h+='<h3 style="margin-top:8px">مهامه المفتوحة ('+open.length+')</h3>';
- if(open.length)h+='<ul>'+open.map(t=>'<li><a href="'+(t.url||('#issue-'+t.number))+'">#'+t.number+' '+esc2(t.title.replace('[HQ]','').trim().slice(0,46))+'</a></li>').join('')+'</ul>';
+ if(open.length)h+='<ul>'+open.map(t=>'<li><a href="'+(t.url||('#issue-'+t.number))+'">#'+t.number+' '+esc2(tTitle(t).slice(0,46))+'</a></li>').join('')+'</ul>';
  else if(unk.length)h+='<div class="none">غير محدد — فيه '+ar(unk.length)+' تذكرة مفتوحة من غير مسؤول مكتوب</div>';
  else h+='<div class="none">مفيش مهام مسجّلة</div>';
  h+='<h3 style="margin-top:8px">آخر مخرج</h3>';
  const last=done[0];
- h+=last?'<div><a href="'+(last.url||'#')+'">#'+last.number+' '+esc2(last.title.replace('[HQ]','').trim().slice(0,40))+'</a> · '+String(last.updated_at||'').slice(0,10)+'</div>':'<div class="none">مفيش مخرج مسجّل</div>';
+ h+=last?'<div><a href="'+(last.url||'#')+'">#'+last.number+' '+esc2(lastTitle(t).slice(0,40))+'</a> · '+String(last.updated_at||'').slice(0,10)+'</div>':'<div class="none">مفيش مخرج مسجّل</div>';
  tk.innerHTML=h;
 }
 function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
@@ -354,11 +356,18 @@ async function loadChat(full){
  if(typeof renderOb==="function")renderOb();
     cm.scrollTop=cm.scrollHeight;
    } else if(!cm.querySelector('#busy')){
+    /* مفيش رسالة منه ومفيش طابور: نسكت ونقول «بجيب الرسايل…» بدل ما نعلّم إن الخدمة مشغولة */
+    const waiting=(window.__pend||0)>0||(typeof obGet==='function'&&obGet().length>0);
     const w=document.createElement('div');w.className='sys';w.id='busy';
-    w.textContent='الخدمة مشغولة دلوقتي — بحاول تاني بعد '+window.__backoff+' ثانية';cm.appendChild(w)
+    w.textContent=waiting?('الخدمة مشغولة دلوقتي — بحاول تاني بعد '+window.__backoff+' ثانية'):'بجيب الرسايل…';
+    cm.appendChild(w)
    }
   }
-  else {const w=document.createElement('div');w.className='sys';w.id='busy';w.textContent='الشات واقف مؤقتًا — بحاول تاني';cm.appendChild(w);cm.scrollTop=cm.scrollHeight}
+  else if(!cm.querySelector('#busy')){
+   const waiting=(window.__pend||0)>0||(typeof obGet==='function'&&obGet().length>0);
+   const w=document.createElement('div');w.className='sys';w.id='busy';
+   w.textContent=waiting?'الشات واقف مؤقتًا — بحاول تاني':'بجيب الرسايل…';cm.appendChild(w);cm.scrollTop=cm.scrollHeight
+  }
  }
  schedule();
 }
@@ -528,20 +537,22 @@ async function loadChatViaGitHub(id){
 }
 
 let ISS=[],BODIES={};
+function tTitle(t){return String((t&&t.title)||'').replace(/^\[HQ(-CHAT)?\]\s*/,'').replace(/^[^|]*\|\s*/,'').trim()}
 function short(n){const w=String(n||'').trim().split(/\s+/);return w.slice(0,2).join(' ')}
 function numsFor(p){
  /* مفيش مصدر مخرجات/أخطاء موثّق لسه — بنعرض شرطة بدل صفر */
  return {o:null,e:null};
 }
 async function loadHQ(){
- const CK='hq_hq_v2';
+ const CK='hq_hq_v3';
  try{const c=JSON.parse(localStorage.getItem(CK)||'null');
   if(c&&Date.now()-c.at<300000&&c.data){window.__hq=c.data;return}}catch(e){}
  try{
   const arr=await ghIssues();
-  const base=arr.filter(function(i){return !i.pull_request&&(i.title||'').indexOf('[HQ]')===0}).slice(0,60);
+  /* تذاكر الشات بتتعدّ شغل مفتوح للمكتب زي تذاكر [HQ] بالظبط */
+  const base=arr.filter(function(i){return !i.pull_request&&/^\[HQ(-CHAT)?\]/.test(i.title||'')}).slice(0,60);
   const out=base.map(function(i){
-   const body=i.body||'',t=i.title.replace('[HQ]','').trim();
+   const body=i.body||'',t=tTitle(i);
    let asg='';
    const m=body.match(/المسؤول:\s*([^\n]+)/);if(m)asg=m[1].trim();
    const t2=t.match(/^([\w-]+)\s*\|/);if(!asg&&t2)asg=t2[1];
