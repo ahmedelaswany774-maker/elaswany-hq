@@ -323,8 +323,37 @@ function schedule(){clearTimeout(window.__t);
  /* ٣٠ ثانية عادي، و٦٠ لو فيه رسالة في الطابور: نسيب حد الطلبات للإرسال بدل القراءة */
  const d=window.__backoff?Math.min(window.__backoff,60):((typeof obGet==='function'&&obGet().length)?60:30);
  window.__t=setTimeout(()=>{if(!C.hidden)loadChat(false)},d*1000)}
+/* كل كومنت على التذكرة بيتعرض — مش اللي مكتوب بالبروتوكول بس.
+   آخر كومنتين بس لكل تذكرة، عشان الرد القديم مايفضلش فوق الرد الحقيقي. */
+function cmClean(cb){
+ const s0=String(cb||'').replace(/\r/g,'');
+ if(/^HQSTATE/.test(s0))return null;
+ const lines=s0.split('\n');
+ let st='';
+ lines.forEach(function(l){const m=l.match(/^status:\s*(\w+)/);if(m)st=m[1]});
+ const first=(lines[0]||'').trim();
+ const proto=/^HQ-?CHAT\b/.test(s0)||/^DESK:[A-Za-z]+/.test(s0)||/^[A-Z][A-Z0-9_-]{2,}$/.test(first);
+ const body=(proto?lines.slice(1):lines).filter(function(l){return !/^status:\s*/.test(l)}).join('\n').trim();
+ return {t:body,st:st};
+}
+function cmList(cs,id,fb){
+ const out=[];
+ (cs||[]).forEach(function(c){
+  const p=cmClean(c.body);if(!p)return;
+  const at=c.created_at||fb||'';
+  if(p.t){
+   if(dsOf(id)==='agent'&&/مش موصول/.test(p.t))return;
+   out.push({at:at,k:'them',t:p.t});
+  }else if(p.st){
+   out.push({at:at,k:'sys',t:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[p.st]||p.st)});
+  }
+ });
+ out.sort(function(a,b){return new Date(a.at)-new Date(b.at)});
+ return out.slice(-2);
+}
 async function loadChat(full){
  const p=people[cur],id=p[6]||'';
+ if(!DS.at){try{await dsLoad()}catch(e){}}
  try{
   if(full||!window.__mine){
    const list=await ghIssues();
@@ -339,22 +368,14 @@ async function loadChat(full){
     let raw=d.body||'';if(!raw)raw=await threadBody(n);
     const b=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
     out.push({at:d.created_at||'',k:'me',t:(b||'').trim()});
-    (d.comments||[]).forEach(c=>{const cb=c.body||'';if(!/^HQ-?CHAT/.test(cb))return;
-     const t=cb.split('\n').slice(1).filter(l=>l.indexOf('status:')!==0).join('\n').trim();
-     const st=(cb.match(/^status:\s*(\w+)/m)||[])[1]||'';
-     if(t)out.push({at:c.created_at||'',k:'them',t});
-     else if(st)out.push({at:c.created_at||'',k:'sys',t:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[st]||st)})});
+    cmList(d.comments,id,d.created_at).forEach(function(m){out.push(m)});
    }
    window.__mine={nums:mine,msgs:out};
   }else if(window.__mine.nums.length){
    const n=window.__mine.nums[window.__mine.nums.length-1];
    const d=await jget('/api/issue/'+n);
    const seen={};(window.__mine.msgs||[]).forEach(m=>{seen[m.at+m.t]=1});
-   (d.comments||[]).forEach(c=>{const cb=c.body||'';if(!/^HQ-?CHAT/.test(cb))return;
-    const t=cb.split('\n').slice(1).filter(l=>l.indexOf('status:')!==0).join('\n').trim();
-    const st=(cb.match(/^status:\s*(\w+)/m)||[])[1]||'';
-    const txt=t||({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[st]||'');
-    if(txt&&!seen[(c.created_at||'')+txt])window.__mine.msgs.push({at:c.created_at||'',k:t?'them':'sys',t:txt})});
+   cmList(d.comments,id,d.created_at).forEach(function(m){if(!seen[m.at+m.t])window.__mine.msgs.push(m)});
   }
   window.__backoff=0;
   const msgs=(window.__mine.msgs||[]).slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
@@ -619,11 +640,7 @@ async function loadChatViaGitHub(id){
  const raw=it.body||'';const b=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
  const out=[{at:it.created_at||'',k:'me',t:(b||'').trim()}];
  const cs=await ghJson('/issues/'+it.number+'/comments?per_page=100');
- cs.forEach(c=>{const cb=c.body||'';if(!/^HQ-?CHAT/.test(cb))return;
-  const t=cb.split('\n').slice(1).filter(l=>l.indexOf('status:')!==0).join('\n').trim();
-  const st=(cb.match(/^status:\s*(\w+)/m)||[])[1]||'';
-  if(t)out.push({at:c.created_at||'',k:'them',t});
-  else if(st)out.push({at:c.created_at||'',k:'sys',t:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[st]||st)})});
+ cmList(cs,id,it.created_at).forEach(function(m){out.push(m)});
  return {nums:[it.number],msgs:out};
 }
 
