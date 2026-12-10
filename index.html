@@ -313,10 +313,7 @@ setInterval(function(){
  if(Date.now()-window.__pend<120000)return;
  window.__pend=0;clearTyping();
  if(C.hidden)return;
- if(cm.querySelector('#norep'))return;
- const w=document.createElement('div');w.className='sys';w.id='norep';
- w.textContent='لسه مفيش رد من المكتب — الرسالة متسجلة، وهنعلمك أول ما يرد';
- cm.appendChild(w);cm.scrollTop=cm.scrollHeight;
+ aliveLine();
 },8000);
 function clearTyping(){const t=document.getElementById('typ');if(t)t.remove()}
 function schedule(){clearTimeout(window.__t);
@@ -351,6 +348,24 @@ function cmList(cs,id,fb){
  out.sort(function(a,b){return new Date(a.at)-new Date(b.at)});
  return out.slice(-2);
 }
+/* الشات لازم يبان حي: لو آخر تذكرة لسه من غير رد، بنقول اللي إحنا متأكدين منه بس.
+   «شاف رسالتك» بتتقال لما يكون فيه كومنت status: delivered/working — مش تخمين. */
+function aliveLine(){
+ const bx=(window.__mine&&window.__mine.blocks)||[];
+ if(!bx.length)return;
+ const bl=bx.slice().sort(function(a,b){return (new Date(a.at).getTime()||0)-(new Date(b.at).getTime()||0)}).pop();
+ if(!bl||bl.hasReply)return;
+ const old=cm.querySelector('#alive');if(old)old.remove();
+ const id=(people[cur]||[])[6]||'';
+ const lab=(dsOf(id)==='agent')?'المقعد':'مكتب المدير';
+ const w=Number((DS.data&&DS.data.reply_minutes)||0);
+ let t='';
+ if(bl.seen)t=lab+' شاف رسالتك — الرد بيوصلك هنا';
+ else if(bl.n)t='رسالتك متسجلة في التذكرة #'+bl.n+' — الرد بيوصلك هنا'+(w?' خلال '+w+' دقيقة تقريبًا':' أول ما ييجي');
+ if(!t)return;
+ const d=document.createElement('div');d.className='sys';d.id='alive';d.textContent=t;
+ cm.appendChild(d);cm.scrollTop=cm.scrollHeight;
+}
 async function loadChat(full){
  const p=people[cur],id=p[6]||'';
  if(!DS.at){try{await dsLoad()}catch(e){}}
@@ -367,7 +382,9 @@ async function loadChat(full){
     const d=await jget('/api/issue/'+n);
     let raw=d.body||'';if(!raw)raw=await threadBody(n);
     const b=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
-    blocks.push({n:n,at:d.created_at||'',msgs:[{at:d.created_at||'',k:'me',t:(b||'').trim()}].concat(cmList(d.comments,id,d.created_at))});
+    const cl=cmList(d.comments,id,d.created_at);
+    const sn=(d.comments||[]).some(function(c){return /^status:\s*(delivered|working)/m.test(String(c.body||''))});
+    blocks.push({n:n,at:d.created_at||'',seen:sn,hasReply:cl.some(function(m){return m.k==='them'}),msgs:[{at:d.created_at||'',k:'me',t:(b||'').trim()}].concat(cl)});
    }
    window.__mine={nums:mine,blocks:blocks};
   }else if(window.__mine.nums.length){
@@ -385,7 +402,7 @@ async function loadChat(full){
   if(!window.__pend||lastThem>(window.__pend||0))window.__pend=0;
   cm.innerHTML=msgs.length?msgs.map(m=>m.k==='me'?'<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>':'<div class="sys">'+esc2(m.t)+'</div>').join(''):'<div class="sys">محادثة مع '+p[0]+' — مفيش رسايل لسه</div>';
  if(typeof renderOb==="function")renderOb();
-  if(window.__pend)showTyping();else clearTyping();
+  if(window.__pend)showTyping();else{clearTyping();aliveLine()}
   cm.scrollTop=cm.scrollHeight;
  }catch(e){
   const code=String(e.message||e);
