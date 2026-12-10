@@ -424,7 +424,7 @@ async function flushOb(){
  if(dupSeen(m)||await dupOnServer(m)){dupMark(m);obDel(m.id);window.__mine=null;JG.clear();if(m.person===cur)renderOb();return}
  obBusy=true;obBtn(true);
  try{
-  const r=await fetch(SVC+'/api/issue',{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await fetch(SVC+'/api/issue',{method:'POST',headers:hdr({'Content-Type':'application/json'}),
    body:JSON.stringify({title:'[HQ-CHAT] '+m.emp+' | '+m.name,body:'HQ-CHAT\nإلى: '+m.name+'\n---\n'+m.text})});
   if(!r.ok){const t=await r.text().catch(()=>'');const e=new Error('HTTP '+r.status);e.code=r.status;throw e}
   const jr=await r.json().catch(()=>null);
@@ -464,17 +464,49 @@ document.getElementById('cf').onsubmit=e=>{
 
 /* ===== live data ===== */
 const SVC='https://hq-issue-api.onrender.com';
+/* ===== مفتاح الخدمة: من غيره الصفحة قشرة فاضية ===== */
+const HKEY='hq_key_v1';
+const keyGet=()=>{try{return localStorage.getItem(HKEY)||''}catch(e){return ''}};
+const keySet=v=>{try{if(v)localStorage.setItem(HKEY,v);else localStorage.removeItem(HKEY)}catch(e){}};
+function hdr(extra){const h=Object.assign({},extra||{});h['X-HQ-KEY']=keyGet();return h}
+function gateShow(msg){
+ let g=document.getElementById('gate');
+ if(!g){
+  g=document.createElement('div');g.id='gate';
+  g.style.cssText='position:fixed;inset:0;z-index:9999;background:#0f1720;display:flex;align-items:center;justify-content:center;padding:20px';
+  g.innerHTML='<form id="gf" style="background:#16212c;border:1px solid #24323f;border-radius:14px;padding:22px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:10px;text-align:center">'
+   +'<h2 style="margin:0;font-size:17px;color:#e7eef5">مفتاح المقر</h2>'
+   +'<p style="margin:0;font-size:12.5px;color:#8fa3b5">اكتب مفتاح الخدمة عشان تشوف التذاكر.</p>'
+   +'<input id="gk" type="password" autocomplete="off" placeholder="المفتاح" style="padding:10px;border-radius:9px;border:1px solid #2b3a49;background:#0e1720;color:#e7eef5;text-align:center">'
+   +'<button style="padding:10px;border:0;border-radius:9px;background:#2f6f55;color:#fff;font-weight:700;cursor:pointer">دخول</button>'
+   +'<p id="gerr" style="margin:0;font-size:12px;color:#ffb3a7"></p></form>';
+  document.body.appendChild(g);
+  g.querySelector('#gf').addEventListener('submit',function(ev){
+   ev.preventDefault();
+   const v=(g.querySelector('#gk').value||'').trim();
+   if(!v){g.querySelector('#gerr').textContent='اكتب المفتاح';return}
+   keySet(v);JG.clear();GH_ISS={at:0,data:null};
+   g.remove();
+   bootData();
+  });
+ }
+ if(msg)g.querySelector('#gerr').textContent=msg;
+ const i=g.querySelector('#gk');if(i)i.focus();
+}
+function bootData(){try{if(typeof boot==='function')boot();}catch(e){}}
+
 /* كاش: الخدمة حدها ١٢ طلب/دقيقة لكل IP — فمش معقول كل فتحة شات تضرب طلب لكل تذكرة */
 const JGET_TTL=45000,JG=new Map();
 async function jget(p){
  const c=JG.get(p);if(c&&Date.now()-c.at<JGET_TTL)return c.data;
- const r=await fetch(SVC+p,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
+ const r=await fetch(SVC+p,{cache:'no-cache',headers:hdr()});
+ if(r.status===401){keySet('');gateShow('المفتاح مرفوض — جرّب تاني');throw new Error('unauthorized')}
+ if(!r.ok)throw new Error(r.status);
  const d=await r.json();JG.set(p,{at:Date.now(),data:d});return d}
 
 /* ===== fallback: read the thread straight from GitHub when the service rate-limits us =====
    Anonymous GitHub API = 60 requests/hour per IP, so the fallback is throttled to once a
    minute (window.__ghAt). Each run costs 2 calls: list + comments of the newest thread. */
-const GH='https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq';
 /* ===== وجهة كل مكتب: مين بيرد على الرسالة فعلاً =====
    model = الموديل نفسه · exec = مكتب المدير (أسئلة عامة) ·
    agent = مكتب متخصص بيرد عليه وكيله · offline = مفيش وكيل متصل */
@@ -505,7 +537,14 @@ async function ghIssues(){
   const s2=(await jget('/api/issues')).issues||[];return s2;
  }
 }
-async function ghJson(p){const r=await fetch(GH+p,{cache:'no-cache'});if(!r.ok)throw new Error('gh '+r.status);return r.json()}
+async function ghJson(p){
+ /* كل حاجة بقت من الخدمة بمفتاح — مفيش أي نداء مباشر على api.github.com */
+ if(p.indexOf('/issues?state=all')===0){const d=await jget('/api/issues');return d.issues||[]}
+ let m=p.match(/^\/issues\/(\d+)\/comments/);
+ if(m){const d=await jget('/api/issue/'+m[1]);return d.comments||[]}
+ m=p.match(/^\/issues\/(\d+)/);
+ if(m){return await jget('/api/issue/'+m[1])}
+ throw new Error('bad_path')}
 /* الخدمة بترجّع التذكرة من غير نصها (مفيش body خالص)، فنص رسالة العميل بنجيبه من GitHub
    مرة واحدة لكل تذكرة وبنحفظه، عشان كل فتحة شات تفضل طلب واحد بس. */
 const BODY_KEY='hq_body_v1',SENT_KEY='hq_sent_v1';
@@ -583,6 +622,7 @@ async function fetchState(){
  throw lastErr||new Error('no state');
 }
 async function boot(){
+ if(!keyGet()){gateShow();return}
  try{
   try{ISS=await ghIssues()}catch(e){ISS=[]}
   let S0=null;
