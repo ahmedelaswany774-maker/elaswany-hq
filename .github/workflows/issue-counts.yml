@@ -1,0 +1,52 @@
+# عدد التذاكر الحقيقى — بيتحسب وقت البناء ويكتب فى issue-counts.json
+# (search API بـtype:issue: بيستثنى الـpull requests، مش زى open_issues_count بتاع الريبو)
+name: issue counts
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: issue-counts
+  cancel-in-progress: true
+
+jobs:
+  counts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute counts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          open=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/search/issues?q=repo:$REPO+type:issue+state:open&per_page=1" | jq -r '.total_count // empty')
+          total=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/search/issues?q=repo:$REPO+type:issue&per_page=1" | jq -r '.total_count // empty')
+          if [ -z "$open" ] || [ -z "$total" ]; then
+            echo "::error::search API gave no count — not writing a wrong number"
+            exit 1
+          fi
+          printf '{"open_count": %s, "total": %s, "generated_at": "%s", "source": "github search api type:issue"}\n' \
+            "$open" "$total" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > issue-counts.json
+          cat issue-counts.json
+
+      - name: Commit if changed
+        run: |
+          set -euo pipefail
+          git config user.name "hq-bot"
+          git config user.email "hq-bot@users.noreply.github.com"
+          if git diff --quiet -- issue-counts.json; then echo "no change"; exit 0; fi
+          git add issue-counts.json
+          git commit -m "chore: issue counts $(date -u +%H:%MZ)"
+          git push
