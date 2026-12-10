@@ -265,7 +265,19 @@ function renderTasks(p){
  const id=p[6]||'',nm=p[0],tk=document.getElementById('tk');
  const all=window.__hq;
  if(!all){tk.innerHTML='<h3>بيعمل إيه</h3><div class="none">غير محدد — مش قادر أجيب المهام دلوقتي</div>';return}
- const hit=t=>{const s2=(t.assignee||'')+' '+(t.title||'');return (nm&&s2.indexOf(nm)>=0)||(id&&s2.indexOf(id)>=0)};
+ /* التذاكر مش بتتعيّن يدوي — فبنعدّ بالتذكرة نفسها: رقم المكتب/اسمه في العنوان،
+    أو في سطر «المسؤول:» جوه نص التذكرة. مفيش مطابقة عمال على بطال في أي نص. */
+ const hit=t=>{
+  const ti=t.title||'',as=t.assignee||'';
+  if(id&&(ti.indexOf('[HQ] '+id)===0||ti.indexOf(id)>=0))return true;
+  if(nm&&ti.indexOf(nm)>=0)return true;
+  if(as&&((id&&as.indexOf(id)>=0)||(nm&&as.indexOf(nm)>=0)))return true;
+  /* تذاكر [HQ] بتكتب صاحبها في سطر «الموظف:» أو «المسؤول:» جوه النص */
+  const body=String(t.body||'');
+  const own=(body.match(/(?:الموظف|المسؤول):\s*([^\n]+)/)||[])[1]||'';
+  if(own&&((nm&&own.indexOf(nm)>=0)||(id&&own.indexOf(id)>=0)))return true;
+  return false;
+ };
  const mine=all.filter(hit), open=mine.filter(t=>t.state!=='closed'), done=mine.filter(t=>t.state==='closed');
  const unk=all.filter(t=>t.state!=='closed'&&!t.assignee&&!hit(t));
  let h='<h3>بيعمل إيه</h3>';
@@ -457,7 +469,12 @@ const GH='https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq';
 /* ===== وجهة كل مكتب: مين بيرد على الرسالة فعلاً =====
    model = الموديل نفسه · exec = مكتب المدير (أسئلة عامة) ·
    agent = مكتب متخصص بيرد عليه وكيله · offline = مفيش وكيل متصل */
-const ROUTE={gemini:'model',chatgpt:'model',claude:'model',exec:'exec',hq:'agent'};
+const ROUTE={gemini:'model',chatgpt:'model',claude:'model',exec:'exec',
+ tamer:'agent',flow:'agent',hq:'agent',matrqe:'agent',audio:'agent',animator:'agent',
+ marwan:'agent',nour:'agent',bishoy:'agent',ashraf:'agent',gedo:'agent',waqeaa:'agent',
+ sheikh:'agent',taqni:'agent',ayman:'agent',fbpage:'agent',salah:'agent',hiring:'agent',
+ trends:'agent',commission:'agent',clients:'agent',
+ decor:'offline',srt:'offline'};
 const RT=id=>ROUTE[id]||'offline';
 const MODEL_NAME={gemini:'جيميناي',chatgpt:'شات جي بي تي',claude:'كلود'};
 function ANS_NOTE(id){const r=RT(id);
@@ -517,27 +534,19 @@ function numsFor(p){
  return {o:null,e:null};
 }
 async function loadHQ(){
- const CK='hq_hq_v1';
+ const CK='hq_hq_v2';
  try{const c=JSON.parse(localStorage.getItem(CK)||'null');
   if(c&&Date.now()-c.at<300000&&c.data){window.__hq=c.data;return}}catch(e){}
  try{
-  const r=await fetch('https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq/issues?state=all&per_page=100',{cache:'no-cache'});
-  if(!r.ok)throw new Error('gh '+r.status);
-  const arr=await r.json();
-  const base=arr.filter(i=>!i.pull_request&&(i.title||'').indexOf('[HQ]')===0).slice(0,8);
-  const out=[];
-  for(const i of base){
+  const arr=await ghIssues();
+  const base=arr.filter(function(i){return !i.pull_request&&(i.title||'').indexOf('[HQ]')===0}).slice(0,60);
+  const out=base.map(function(i){
    const body=i.body||'',t=i.title.replace('[HQ]','').trim();
    let asg='';
    const m=body.match(/المسؤول:\s*([^\n]+)/);if(m)asg=m[1].trim();
    const t2=t.match(/^([\w-]+)\s*\|/);if(!asg&&t2)asg=t2[1];
-   if(!asg){
-    try{const d=await jget('/api/issue/'+i.number);
-     for(const c of (d.comments||[])){const mm=(c.body||'').match(/assignee:\s*([^\n]+)/);if(mm)asg=mm[1].trim()}
-    }catch(e){}
-   }
-   out.push({number:i.number,title:i.title,state:i.state,url:i.html_url,updated_at:i.updated_at,assignee:asg,raw:t});
-  }
+   return {number:i.number,title:i.title,state:i.state,url:i.html_url,updated_at:i.updated_at,assignee:asg,raw:t,body:body};
+  });
   window.__hq=out;
   try{localStorage.setItem(CK,JSON.stringify({at:Date.now(),data:out}))}catch(e){}
  }catch(e){if(!window.__hq)window.__hq=null}
