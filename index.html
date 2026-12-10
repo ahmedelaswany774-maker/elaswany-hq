@@ -210,6 +210,14 @@ function paint(){
 paint();
 
 /* ===== zoom ===== */
+function applyBanner(p){
+ const bn=document.getElementById('cbanner');if(!bn)return;
+ const rt=RT(p[6]);
+ if(rt==='offline'){bn.textContent='الموظف ده مش موصول — مفيش وكيل متصل بيه لسه، فالرسالة مش هتتبعت';bn.className='cbanner warn'}
+ else if(rt==='exec'){bn.textContent='مكتب المدير للأسئلة العامة — المهمة المتخصصة ابعتها لمكتبها';bn.className='cbanner'}
+ else if(dsOf(p[6])==='agent'){bn.textContent='مكتب متخصص — يرد عليه وكيله';bn.className='cbanner'}
+ else {bn.textContent='مكتب متخصص — يرد عليك مكتب المدير';bn.className='cbanner'}
+}
 const back=document.getElementById('back');
 function zoom(id){
  const f=()=>{B.classList.toggle('zoom',id!=null);
@@ -245,12 +253,10 @@ function chat(i){
  document.getElementById('ca').innerHTML=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
  document.getElementById('cn').textContent=p[0];
  document.getElementById('cr').textContent=p[1]+' · '+DEPTS[S[i].d][0]+'';
- const bn=document.getElementById('cbanner'),rt0=RT(p[6]);
- bn.hidden=false;
- if(rt0==='offline'){bn.textContent='الموظف ده مش موصول — مفيش وكيل متصل بيه لسه، فالرسالة مش هتتبعت';bn.className='cbanner warn'}
- else if(rt0==='exec'){bn.textContent='مكتب المدير للأسئلة العامة — المهمة المتخصصة ابعتها لمكتبها';bn.className='cbanner'}
- else if(rt0==='model'){bn.textContent='بيرد عليك '+MODEL_NAME[p[6]]+' نفسه';bn.className='cbanner'}
- else {bn.textContent='مكتب متخصص — بيرد عليه وكيله';bn.className='cbanner'}
+ document.getElementById('cbanner').hidden=false;
+ applyBanner(p);
+ const rt0=RT(p[6]);
+ if(!DS.at)dsLoad().then(function(){if(!C.hidden&&people[cur])applyBanner(people[cur])});
  const ci0=document.getElementById('ci'),sb0=document.querySelector('#cf button');
  ci0.disabled=(rt0==='offline');if(sb0)sb0.disabled=(rt0==='offline');
  ci0.placeholder=(rt0==='offline'?'مش موصول':'اكتب رسالتك…');
@@ -296,7 +302,11 @@ function renderTasks(p){
  tk.innerHTML=h;
 }
 function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
-function showTyping(){if(document.getElementById('typ'))return;const d=document.createElement('div');d.className='sys';d.id='typ';d.textContent='بيكتب…';cm.appendChild(d);cm.scrollTop=cm.scrollHeight}
+function showTyping(){if(document.getElementById('typ'))return;
+ const d=document.createElement('div');d.className='sys';d.id='typ';
+ const st=dsOf((people[cur]||[])[6]);
+ d.textContent=(st==='agent')?'بيكتب…':'مكتب المدير بيراجع رسالتك';
+ cm.appendChild(d);cm.scrollTop=cm.scrollHeight}
 /* «بيكتب…» مش تفضل للأبد: لو مفيش رد خلال دقيقتين بنقول الحقيقة بهدوء بدل ما الشات يبان معلّق */
 setInterval(function(){
  if(!window.__pend)return;
@@ -481,6 +491,29 @@ document.getElementById('cf').onsubmit=e=>{
  flushOb();
 };
 
+/* ===== مين بيرد على المكتب فعلًا =====
+   ملف desk_status.json: agent = الوكيل المتخصص · office = مكتب المدير.
+   القاعدة: مفيش ملف أو المقعد مش مذكور → مكتب المدير. الأمان في الصدق مش في الوعد. */
+const DS_URL='desk_status.json';
+let DS={at:0,data:null};
+async function dsLoad(){
+ if(DS.at&&Date.now()-DS.at<300000)return DS.data;
+ try{
+  const r=await fetch(DS_URL+'?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw 0;
+  const d=await r.json();
+  DS={at:Date.now(),data:(d&&typeof d==='object')?d:null};
+ }catch(e){DS={at:Date.now(),data:null}}
+ return DS.data;
+}
+function dsOf(id){
+ const d=DS.data;if(!d||!id)return 'office';
+ let bag=d.desks||d.status||d.agents||d;
+ if(Array.isArray(bag)){const h=bag.filter(function(x){return x&&(x.id===id||x.office===id)})[0];bag=h?{k:h.status||h.state}:{}}
+ const v=bag[id];
+ return (v==='agent')?'agent':'office';
+}
+
 /* ===== live data ===== */
 const SVC='https://hq-issue-api.onrender.com';
 /* ===== مفتاح الخدمة: من غيره الصفحة قشرة فاضية ===== */
@@ -642,6 +675,7 @@ async function fetchState(){
 }
 async function boot(){
  if(!keyGet()){gateShow();return}
+ dsLoad().then(function(){if(!C.hidden&&people[cur])applyBanner(people[cur])});
  try{
   try{ISS=await ghIssues()}catch(e){ISS=[]}
   let S0=null;
