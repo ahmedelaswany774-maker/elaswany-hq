@@ -92,6 +92,7 @@ main{flex:1;min-height:0;padding:6px}
 #cm{flex:1 1 auto;min-height:112px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
 #cm div{max-width:80%;padding:7px 12px;border-radius:14px;background:var(--g2);color:#fff;align-self:flex-start;font-size:14px}
 #cm .sys{align-self:center;background:none;color:#7a6a50;font-size:12px}
+#cm .them{align-self:flex-end;background:#fffdf6;color:#1f2d3a;border:1px solid #d9cfa8;font-size:14px;line-height:1.7}
 #cf{display:flex;gap:8px;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));border-top:1px solid #d3c3a1}
 #ci{flex:1;font:inherit;font-size:15px;padding:10px 14px;border:1px solid #c9b78f;border-radius:99px;background:#fff}
 #cf button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:0 18px;background:var(--g2);color:#fff}
@@ -456,7 +457,7 @@ async function loadChat(full){
   if(!msgs.length&&(window.__mine.msgs||[]).length)msgs.push.apply(msgs,window.__mine.msgs);
   const lastThem=msgs.filter(m=>m.k==='them').map(m=>new Date(m.at).getTime()).pop()||0;
   if(!window.__pend||lastThem>(window.__pend||0))window.__pend=0;
-  cm.innerHTML=msgs.length?msgs.map(m=>m.k==='me'?'<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>':'<div class="sys">'+esc2(m.t)+'</div>').join(''):'<div class="sys">محادثة مع '+p[0]+' — مفيش رسايل لسه</div>';
+  cm.innerHTML=msgs.length?msgs.map(function(m){if(m.k==='me')return '<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>';if(m.k==='them')return '<div class="them">'+esc2(m.t)+'</div>';return '<div class="sys">'+esc2(m.t)+'</div>'}).join(''):'<div class="sys">محادثة مع '+p[0]+' — مفيش رسايل لسه</div>';
  if(typeof renderOb==="function")renderOb();
   if(window.__pend)showTyping();else{clearTyping();aliveLine()}
   cm.scrollTop=cm.scrollHeight;
