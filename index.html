@@ -442,15 +442,19 @@ async function loadChat(full){
       وكل دقيقتين بنعيد القراية الكاملة عشان تذكرة جديدة تدخل */
    const all=(window.__mine.blocks||[]).slice().sort(function(a,b){return new Date(b.at)-new Date(a.at)});
    /* بنقرا آخر تذكرة من غير كاش (الكاش ٤٥ ثانية كان بيأخّر الرد)، والتذاكر التانية بكاشها */
-   const pend=all.filter(function(b){return !b.hasReply}).slice(0,2);
-   const watch=(pend.length?pend:all.slice(0,1)).map(function(b,ix){return {b:b,force:ix===0}});
+   /* الأحدث دايمًا + اللي لسه من غير رد — يعنى رد المكتب على أى تذكرة جديدة يظهر فى أول بولينج */
+   const watch=[];
+   if(all[0])watch.push({b:all[0],force:true});
+   all.filter(function(b){return !b.hasReply}).slice(0,2).forEach(function(b){
+     if(!watch.some(function(w){return w.b.n===b.n}))watch.push({b:b,force:true});
+   });
    for(const w of watch){
     const bl=w.b;
     const d=await jget('/api/issue/'+bl.n,w.force);
     bl.msgs=[bl.msgs[0]].concat(cmList(d.comments,id,d.created_at));
     bl.hasReply=bl.msgs.some(function(m){return m.k==='them'});
    }
-   if(Date.now()-(window.__fullAt||0)>300000){window.__fullAt=Date.now();window.__mine=null;setTimeout(function(){if(!C.hidden)loadChat(true)},50);return}
+   if(Date.now()-(window.__fullAt||0)>60000){window.__fullAt=Date.now();window.__mine=null;setTimeout(function(){if(!C.hidden)loadChat(true)},50);return}
   }
   window.__backoff=0;
   const blks=(window.__mine.blocks||[]).slice().sort(function(a,b){return (new Date(a.at).getTime()||0)-(new Date(b.at).getTime()||0)});
