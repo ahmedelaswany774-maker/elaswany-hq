@@ -1,16 +1,20 @@
-// HQ issue bridge: the HQ page creates issues and reads staff replies.
-// Token lives only in the Render environment (GITHUB_TOKEN).
+// HQ issue bridge: the HQ page reads and writes tickets.
+// Secrets live only in the Render environment: GITHUB_TOKEN (repo access) and HQ_KEY (page key).
+// Nothing here is public: every /api route needs the X-HQ-KEY header, and the repo is private.
 import http from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.GITHUB_TOKEN || '';
-const REPO = process.env.GITHUB_REPO || 'ahmedelaswany774-maker/elaswany-hq';
+const KEY = process.env.HQ_KEY || '';
+const REPO = process.env.GITHUB_REPO || 'ahmedelaswany774-maker/elaswany-hq-data';
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://hq.elaswanystudios.dpdns.org,https://ahmedelaswany774-maker.github.io')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const MAX_BODY = Number(process.env.MAX_BODY_CHARS || 4000);
-const RATE_MAX = Number(process.env.RATE_LIMIT_MAX || 12);
+const RATE_MAX = Number(process.env.RATE_LIMIT_MAX || 60);
 const RATE_WINDOW = Number(process.env.RATE_LIMIT_WINDOW_MS || 60000);
 
+// Rate limiting is per IP and applies before the key check, so a wrong key cannot be brute-forced cheaply.
 const hits = new Map();
 function rateLimited(ip) {
   const now = Date.now();
@@ -19,6 +23,14 @@ function rateLimited(ip) {
   if (hits.size > 5000) hits.clear();
   hits.set(ip, arr);
   return arr.length > RATE_MAX;
+}
+
+function keyOk(given) {
+  if (!KEY || !given) return false;
+  const a = Buffer.from(String(given));
+  const b = Buffer.from(KEY);
+  if (a.length !== b.length) return false;
+  try { return timingSafeEqual(a, b); } catch { return false; }
 }
 
 async function gh(path, opts = {}) {
@@ -44,7 +56,7 @@ function send(res, status, body, origin) {
   if (origin && ORIGINS.includes(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'content-type';
+    headers['Access-Control-Allow-Headers'] = 'content-type,x-hq-key';
     headers['Access-Control-Max-Age'] = '86400';
     headers.Vary = 'Origin';
   }
@@ -79,6 +91,19 @@ function commentView(c) {
   };
 }
 
+function issueView(i) {
+  return {
+    number: i.number,
+    title: i.title,
+    body: i.body || '',
+    state: i.state,
+    created_at: i.created_at,
+    updated_at: i.updated_at,
+    comments: i.comments,
+    url: i.html_url,
+  };
+}
+
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin || '';
   const url = new URL(req.url, 'http://localhost');
@@ -86,13 +111,14 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'OPTIONS') return send(res, 204, {}, origin);
   if (url.pathname === '/health' || url.pathname === '/') {
-    return send(res, 200, { ok: true, service: 'hq-issue-api', repo: REPO }, origin);
+    return send(res, 200, { ok: true, service: 'hq-issue-api' }, origin);
   }
 
   // Everything below is for the HQ page only.
   if (!ORIGINS.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' }, origin);
   if (rateLimited(ip)) return send(res, 429, { error: 'rate_limited' }, origin);
-  if (!TOKEN) return send(res, 500, { error: 'server_misconfigured' }, origin);
+  if (!TOKEN || !KEY) return send(res, 500, { error: 'server_misconfigured' }, origin);
+  if (!keyOk(req.headers['x-hq-key'])) return send(res, 401, { error: 'unauthorized' }, origin);
 
   try {
     // POST /api/issue  {title, body}
@@ -113,7 +139,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 201, { number: r.data.number, url: r.data.html_url, state: r.data.state }, origin);
     }
 
-    // GET /api/issue/:number  -> issue + comments (staff replies included)
+    // GET /api/issue/:number -> issue (with body) + comments
     const m = url.pathname.match(/^\/api\/issue\/(\d+)$/);
     if (req.method === 'GET' && m) {
       const n = m[1];
@@ -124,31 +150,17 @@ const server = http.createServer(async (req, res) => {
       if (issue.status !== 200) return send(res, issue.status === 404 ? 404 : 502, { error: 'issue_not_found' }, origin);
       const list = Array.isArray(comments.data) ? comments.data.map(commentView) : [];
       return send(res, 200, {
-        number: issue.data.number,
-        title: issue.data.title,
-        state: issue.data.state,
-        created_at: issue.data.created_at,
-        url: issue.data.html_url,
+        ...issueView(issue.data),
         comments: list,
         staff_replies: list.filter((c) => c.staff).length,
       }, origin);
     }
 
-    // GET /api/issues -> recent issues with staff reply counts
+    // GET /api/issues -> every issue with its body and reply count
     if (req.method === 'GET' && url.pathname === '/api/issues') {
-      const r = await gh('/repos/' + REPO + '/issues?state=all&per_page=30&sort=created&direction=desc');
+      const r = await gh('/repos/' + REPO + '/issues?state=all&per_page=100&sort=created&direction=desc');
       if (r.status !== 200) return send(res, 502, { error: 'github_error', status: r.status }, origin);
-      const items = (Array.isArray(r.data) ? r.data : [])
-        .filter((i) => !i.pull_request)
-        .map((i) => ({
-          number: i.number,
-          title: i.title,
-          state: i.state,
-          created_at: i.created_at,
-          updated_at: i.updated_at,
-          comments: i.comments,
-          url: i.html_url,
-        }));
+      const items = (Array.isArray(r.data) ? r.data : []).filter((i) => !i.pull_request).map(issueView);
       return send(res, 200, { issues: items }, origin);
     }
 
@@ -177,4 +189,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log('hq-issue-api listening on ' + PORT + ' repo=' + REPO));
+server.listen(PORT, () => console.log('hq-issue-api listening on ' + PORT));
