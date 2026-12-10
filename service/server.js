@@ -158,10 +158,18 @@ const server = http.createServer(async (req, res) => {
 
     // GET /api/issues -> every issue with its body and reply count
     if (req.method === 'GET' && url.pathname === '/api/issues') {
-      const r = await gh('/repos/' + REPO + '/issues?state=all&per_page=100&sort=created&direction=desc');
+      const q = (extra) => encodeURIComponent('repo:' + REPO + ' type:issue ' + extra);
+      const [r, openQ, allQ] = await Promise.all([
+        gh('/repos/' + REPO + '/issues?state=all&per_page=100&sort=created&direction=desc'),
+        gh('/search/issues?q=' + q('state:open') + '&per_page=1'),
+        gh('/search/issues?q=' + q('') + '&per_page=1'),
+      ]);
       if (r.status !== 200) return send(res, 502, { error: 'github_error', status: r.status }, origin);
       const items = (Array.isArray(r.data) ? r.data : []).filter((i) => !i.pull_request).map(issueView);
-      return send(res, 200, { issues: items }, origin);
+      // Counts come from the search API (type:issue excludes pull requests). Null when the
+      // search call is unavailable, so the page shows nothing rather than a wrong number.
+      const count = (x) => (x.status === 200 && typeof x.data.total_count === 'number' ? x.data.total_count : null);
+      return send(res, 200, { issues: items, returned: items.length, open_count: count(openQ), total: count(allQ) }, origin);
     }
 
     // POST /api/issue/:number/comment  {body}
