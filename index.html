@@ -27,6 +27,7 @@ main{flex:1;min-height:0;padding:6px}
 #b{height:100%;display:grid;gap:6px;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,1fr);
  background:#0b1f17;border:3px solid #0b1f17;border-radius:12px}
 @media(min-width:900px){#b{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}header{padding:10px 24px}header h1{font-size:18px}}
+@media(max-width:899px){main{overflow-y:auto;-webkit-overflow-scrolling:touch}#b:not(.zoom){height:auto;grid-template-rows:none;grid-auto-rows:384px}}
 #b.zoom{grid-template-columns:1fr;grid-template-rows:1fr}
 #b.zoom .room:not(.on){display:none}
 .room{position:relative;container-type:size;overflow:hidden;border-radius:8px;background:var(--f);cursor:pointer;display:flex;flex-direction:column;
@@ -190,10 +191,37 @@ function build(){
   B.appendChild(r);
  });
  paint();
- document.getElementById('sub').textContent=ar(people.length)+' موظف · '+ar(DEPTS.length)+' أقسام';
+ document.getElementById('sub').textContent=ar(people.length)+' موظف · '+ar(DEPTS.length)+' أقسام · '+hqCount();
 }
-document.getElementById('sub').textContent=`${ar(people.length)} موظف · ${ar(DEPTS.length)} أقسام`;
+document.getElementById('sub').textContent=`${ar(people.length)} موظف · ${ar(DEPTS.length)} أقسام · ${hqCount()}`;
 
+/* عداد المهام: الخدمة بترجّع أحدث ١٠٠ تذكرة بس ومفيش إجمالي، فالرقم بيتكتب بحدّه.
+   مفيش بيانات = «—» مش صفر. */
+function hqCount(){
+ const c=window.__cnt;
+ if(c&&typeof c.open_count==='number'){
+  const t=c.updated_at||c.generated_at||c.at;let hm='';
+  try{if(t){const d=new Date(t);if(!isNaN(d))hm=d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}}catch(e){}
+  return ar(c.open_count)+' مفتوحة'+(hm?' · آخر تحديث '+hm:'');
+ }
+ let a=[];
+ try{a=Array.isArray(ISS)?ISS:[]}catch(e){a=[]}
+ if(!a.length)return '— مفتوحة';
+ const op=a.filter(function(i){return i.state!=='closed'&&!i.pull_request}).length;
+ return ar(op)+' مفتوحة من آخر '+ar(a.length)+' تذكرة';
+}
+/* لو ملف العدّاد موجود بنقرا منه، ولو مش موجود بنفضل على العدّ المحدود بآخر ١٠٠ */
+async function loadCounts(){
+ try{
+  const r=await fetch('issue-counts.json',{cache:'no-store'});
+  if(!r.ok)return;
+  const j=await r.json();
+  if(j&&typeof j.open_count==='number'){window.__cnt=j;
+   const sb=document.getElementById('sub');
+   if(sb&&sb.textContent.indexOf('موظف')>=0)sb.textContent=ar(people.length)+' موظف · '+ar(DEPTS.length)+' أقسام · '+hqCount()}
+ }catch(e){}
+}
+setTimeout(loadCounts,2500);setInterval(loadCounts,300000);
 window.__noErr=true;
 function paint(){
  let to=0,te=0,hasTo=false,hasTe=false;const de=DEPTS.map(()=>0);
@@ -262,11 +290,21 @@ function chat(i){
  ci0.placeholder=(rt0==='offline'?'مش موصول':'اكتب رسالتك…');
  C.hidden=false;document.getElementById('ci').focus();
  cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
+ window.__chatAt=Date.now();slowNote(false);
  if(typeof renderOb==="function")renderOb();
   renderTasks(p);
  window.__mine=null;window.__backoff=0;
  loadChat(true);
 }
+/* «بجيب الرسايل…» متسيبش من غير تفسير: بعد ٨ ثواني بنقول ليه وبياخد قد إيه */
+setInterval(function(){
+ try{
+  if(C.hidden){slowNote(false);return}
+  if((cm.textContent||'').indexOf('بجيب الرسايل')<0){slowNote(false);return}
+  if(!window.__chatAt)window.__chatAt=Date.now();
+  if(Date.now()-window.__chatAt>8000)slowNote(true);
+ }catch(e){}
+},2000);
 function renderTasks(p){
  const id=p[6]||'',nm=p[0],tk=document.getElementById('tk');
  const all=window.__hq;
@@ -365,6 +403,16 @@ function aliveLine(){
  if(!t)return;
  const d=document.createElement('div');d.className='sys';d.id='alive';d.textContent=t;
  cm.appendChild(d);cm.scrollTop=cm.scrollHeight;
+}
+function slowNote(on){
+ const cm=document.getElementById('cm');if(!cm)return;
+ let w=document.getElementById('wake');
+ if(!on){if(w)w.remove();return}
+ if(w)return;
+ if((cm.textContent||'').indexOf('بجيب الرسايل')<0)return;
+ w=document.createElement('div');w.className='sys';w.id='wake';w.style.color='#e9b96e';
+ w.textContent='الخدمة صاحية من النوم — أول طلب بياخد حوالى ٤٠ ثانية، وبعدها بيبقى فورى';
+ cm.appendChild(w);cm.scrollTop=cm.scrollHeight;
 }
 async function loadChat(full){
  const p=people[cur],id=p[6]||'';
