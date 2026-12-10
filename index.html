@@ -362,23 +362,25 @@ async function loadChat(full){
    window.__nums=window.__nums||{};
    const mine=[...new Set([...fresh,...(window.__nums[id]||[])])];
    window.__nums[id]=mine;
-   const out=[];
+   const blocks=[];
    for(const n of mine){
     const d=await jget('/api/issue/'+n);
     let raw=d.body||'';if(!raw)raw=await threadBody(n);
     const b=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
-    out.push({at:d.created_at||'',k:'me',t:(b||'').trim()});
-    cmList(d.comments,id,d.created_at).forEach(function(m){out.push(m)});
+    blocks.push({n:n,at:d.created_at||'',msgs:[{at:d.created_at||'',k:'me',t:(b||'').trim()}].concat(cmList(d.comments,id,d.created_at))});
    }
-   window.__mine={nums:mine,msgs:out};
+   window.__mine={nums:mine,blocks:blocks};
   }else if(window.__mine.nums.length){
-   const n=window.__mine.nums[window.__mine.nums.length-1];
+   const n=window.__mine.nums[0];
    const d=await jget('/api/issue/'+n);
-   const seen={};(window.__mine.msgs||[]).forEach(m=>{seen[m.at+m.t]=1});
-   cmList(d.comments,id,d.created_at).forEach(function(m){if(!seen[m.at+m.t])window.__mine.msgs.push(m)});
+   const bl=(window.__mine.blocks||[]).filter(function(x){return x.n===n})[0];
+   if(bl)bl.msgs=[bl.msgs[0]].concat(cmList(d.comments,id,d.created_at));
   }
   window.__backoff=0;
-  const msgs=(window.__mine.msgs||[]).slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
+  const blks=(window.__mine.blocks||[]).slice().sort(function(a,b){return (new Date(a.at).getTime()||0)-(new Date(b.at).getTime()||0)});
+  const msgs=[];
+  blks.forEach(function(b){(b.msgs||[]).forEach(function(m){msgs.push(m)})});
+  if(!msgs.length&&(window.__mine.msgs||[]).length)msgs.push.apply(msgs,window.__mine.msgs);
   const lastThem=msgs.filter(m=>m.k==='them').map(m=>new Date(m.at).getTime()).pop()||0;
   if(!window.__pend||lastThem>(window.__pend||0))window.__pend=0;
   cm.innerHTML=msgs.length?msgs.map(m=>m.k==='me'?'<div style="align-self:flex-start;background:#2f6f55;color:#fff">'+esc2(m.t)+'</div>':'<div class="sys">'+esc2(m.t)+'</div>').join(''):'<div class="sys">محادثة مع '+p[0]+' — مفيش رسايل لسه</div>';
