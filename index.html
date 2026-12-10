@@ -441,10 +441,12 @@ async function loadChat(full){
    /* بنتابع أحدث التذاكر اللي لسه من غير رد (مش nums[0] — الترتيب مش زمني)،
       وكل دقيقتين بنعيد القراية الكاملة عشان تذكرة جديدة تدخل */
    const all=(window.__mine.blocks||[]).slice().sort(function(a,b){return new Date(b.at)-new Date(a.at)});
-   const pend=all.filter(function(b){return !b.hasReply}).slice(0,3);
-   const watch=pend.length?pend:all.slice(0,1);
-   for(const bl of watch){
-    const d=await jget('/api/issue/'+bl.n);
+   /* بنقرا آخر تذكرة من غير كاش (الكاش ٤٥ ثانية كان بيأخّر الرد)، والتذاكر التانية بكاشها */
+   const pend=all.filter(function(b){return !b.hasReply}).slice(0,2);
+   const watch=(pend.length?pend:all.slice(0,1)).map(function(b,ix){return {b:b,force:ix===0}});
+   for(const w of watch){
+    const bl=w.b;
+    const d=await jget('/api/issue/'+bl.n,w.force);
     bl.msgs=[bl.msgs[0]].concat(cmList(d.comments,id,d.created_at));
     bl.hasReply=bl.msgs.some(function(m){return m.k==='them'});
    }
@@ -661,8 +663,8 @@ function bootData(){try{if(typeof boot==='function')boot();}catch(e){}}
 
 /* كاش: الخدمة حدها ١٢ طلب/دقيقة لكل IP — فمش معقول كل فتحة شات تضرب طلب لكل تذكرة */
 const JGET_TTL=45000,JG=new Map();
-async function jget(p){
- const c=JG.get(p);if(c&&Date.now()-c.at<JGET_TTL)return c.data;
+async function jget(p,force){
+ const c=force?null:JG.get(p);if(c&&Date.now()-c.at<JGET_TTL)return c.data;
  const r=await fetch(SVC+p,{cache:'no-cache',headers:hdr()});
  if(r.status===401){keySet('');gateShow('المفتاح مرفوض — جرّب تاني');throw new Error('unauthorized')}
  if(!r.ok)throw new Error(r.status);
