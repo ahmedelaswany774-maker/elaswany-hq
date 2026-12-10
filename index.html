@@ -71,9 +71,9 @@ main{flex:1;min-height:0;padding:6px}
 .desk .dot.on{background:#3fbf6f;box-shadow:0 0 4px #3fbf6f}
 .desk .dot.off{background:#8d8d8d}
 .cbanner{flex:0 0 auto;margin:6px 10px 0;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;
- background:rgba(201,162,75,.15);border:1px solid rgba(201,162,75,.5);color:#f3d27a;text-align:start}
+ background:#efe2c2;border:1px solid #a98527;color:#3f3208;text-align:start}
 .cbanner[hidden]{display:none}
-.cbanner.warn{background:rgba(170,50,30,.18);border-color:rgba(190,70,45,.6);color:#ffb9a6}
+.cbanner.warn{background:#f6dfd6;border-color:#a33a24;color:#6d1a10}
 .desk .ans.offline{color:#e0836f;opacity:1}
 .desk .ans.model{color:#8fc7ff;opacity:1}
 #b.zoom .desk small{display:block}
@@ -297,6 +297,17 @@ function renderTasks(p){
 }
 function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 function showTyping(){if(document.getElementById('typ'))return;const d=document.createElement('div');d.className='sys';d.id='typ';d.textContent='بيكتب…';cm.appendChild(d);cm.scrollTop=cm.scrollHeight}
+/* «بيكتب…» مش تفضل للأبد: لو مفيش رد خلال دقيقتين بنقول الحقيقة بهدوء بدل ما الشات يبان معلّق */
+setInterval(function(){
+ if(!window.__pend)return;
+ if(Date.now()-window.__pend<120000)return;
+ window.__pend=0;clearTyping();
+ if(C.hidden)return;
+ if(cm.querySelector('#norep'))return;
+ const w=document.createElement('div');w.className='sys';w.id='norep';
+ w.textContent='لسه مفيش رد من المكتب — الرسالة متسجلة، وهنعلمك أول ما يرد';
+ cm.appendChild(w);cm.scrollTop=cm.scrollHeight;
+},8000);
 function clearTyping(){const t=document.getElementById('typ');if(t)t.remove()}
 function schedule(){clearTimeout(window.__t);
  /* ٣٠ ثانية عادي، و٦٠ لو فيه رسالة في الطابور: نسيب حد الطلبات للإرسال بدل القراءة */
@@ -484,7 +495,7 @@ function gateShow(msg){
   g.style.cssText='position:fixed;inset:0;z-index:9999;background:#0f1720;display:flex;align-items:center;justify-content:center;padding:20px';
   g.innerHTML='<form id="gf" style="background:#16212c;border:1px solid #24323f;border-radius:14px;padding:22px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:10px;text-align:center">'
    +'<h2 style="margin:0;font-size:17px;color:#e7eef5">مفتاح المقر</h2>'
-   +'<p style="margin:0;font-size:12.5px;color:#8fa3b5">اكتب مفتاح الخدمة عشان تشوف التذاكر.</p>'
+   +'<p style="margin:0;font-size:12.5px;color:#b9c9d8">اكتب مفتاح المقر عشان تشوف التذاكر وتبعت رسايل.</p>'
    +'<input id="gk" type="password" autocomplete="off" placeholder="المفتاح" style="padding:10px;border-radius:9px;border:1px solid #2b3a49;background:#0e1720;color:#e7eef5;text-align:center">'
    +'<button style="padding:10px;border:0;border-radius:9px;background:#2f6f55;color:#fff;font-weight:700;cursor:pointer">دخول</button>'
    +'<p id="gerr" style="margin:0;font-size:12px;color:#ffb3a7"></p></form>';
