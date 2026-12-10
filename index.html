@@ -419,6 +419,7 @@ async function loadChat(full){
  if(!DS.at){try{await dsLoad()}catch(e){}}
  try{
   if(full||!window.__mine){
+   window.__fullAt=Date.now();
    const list=await ghIssues();
    const fresh=list.filter(x=>(x.title||'').indexOf('[HQ-CHAT] '+id)===0).map(x=>x.number);
    /* قايمة الخدمة ممكن تكون متأخرة لحظة بعد الإرسال — فبندمّج اللي عرفناه قبل كده */
@@ -436,10 +437,17 @@ async function loadChat(full){
    }
    window.__mine={nums:mine,blocks:blocks};
   }else if(window.__mine.nums.length){
-   const n=window.__mine.nums[0];
-   const d=await jget('/api/issue/'+n);
-   const bl=(window.__mine.blocks||[]).filter(function(x){return x.n===n})[0];
-   if(bl)bl.msgs=[bl.msgs[0]].concat(cmList(d.comments,id,d.created_at));
+   /* بنتابع أحدث التذاكر اللي لسه من غير رد (مش nums[0] — الترتيب مش زمني)،
+      وكل دقيقتين بنعيد القراية الكاملة عشان تذكرة جديدة تدخل */
+   const all=(window.__mine.blocks||[]).slice().sort(function(a,b){return new Date(b.at)-new Date(a.at)});
+   const pend=all.filter(function(b){return !b.hasReply}).slice(0,3);
+   const watch=pend.length?pend:all.slice(0,1);
+   for(const bl of watch){
+    const d=await jget('/api/issue/'+bl.n);
+    bl.msgs=[bl.msgs[0]].concat(cmList(d.comments,id,d.created_at));
+    bl.hasReply=bl.msgs.some(function(m){return m.k==='them'});
+   }
+   if(Date.now()-(window.__fullAt||0)>120000){window.__fullAt=Date.now();window.__mine=null;setTimeout(function(){if(!C.hidden)loadChat(true)},50);return}
   }
   window.__backoff=0;
   const blks=(window.__mine.blocks||[]).slice().sort(function(a,b){return (new Date(a.at).getTime()||0)-(new Date(b.at).getTime()||0)});
