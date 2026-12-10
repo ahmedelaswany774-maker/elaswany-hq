@@ -356,7 +356,7 @@ setInterval(function(){
 function clearTyping(){const t=document.getElementById('typ');if(t)t.remove()}
 function schedule(){clearTimeout(window.__t);
  /* ٣٠ ثانية عادي، و٦٠ لو فيه رسالة في الطابور: نسيب حد الطلبات للإرسال بدل القراءة */
- const d=window.__backoff?Math.min(window.__backoff,60):((typeof obGet==='function'&&obGet().length)?60:30);
+ const d=window.__backoff?Math.min(window.__backoff,60):((typeof obGet==='function'&&obGet().length)?30:10);
  window.__t=setTimeout(()=>{if(!C.hidden)loadChat(false)},d*1000)}
 /* كل كومنت على التذكرة بيتعرض — مش اللي مكتوب بالبروتوكول بس.
    آخر كومنتين بس لكل تذكرة، عشان الرد القديم مايفضلش فوق الرد الحقيقي. */
@@ -444,7 +444,7 @@ async function loadChat(full){
   window.__backoff=0;
   const blks=(window.__mine.blocks||[]).slice().sort(function(a,b){return (new Date(a.at).getTime()||0)-(new Date(b.at).getTime()||0)});
   const msgs=[];
-  blks.forEach(function(b){(b.msgs||[]).forEach(function(m){msgs.push(m)})});
+  blks.forEach(function(b){(b.msgs||[]).forEach(function(m,ix){msgs.push(m);if(ix===0&&m.k==='me')msgs.push({at:m.at,k:'sys',t:'تم الاستلام',ack:1})})});
   if(!msgs.length&&(window.__mine.msgs||[]).length)msgs.push.apply(msgs,window.__mine.msgs);
   const lastThem=msgs.filter(m=>m.k==='them').map(m=>new Date(m.at).getTime()).pop()||0;
   if(!window.__pend||lastThem>(window.__pend||0))window.__pend=0;
