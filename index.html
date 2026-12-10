@@ -390,10 +390,11 @@ function obDel(id){obSet(obGet().filter(x=>x.id!==id))}
 function obBubble(m){
  const el=document.createElement('div');el.className='ob';
  el.dataset.ob=m.id;
- const bad=m.state==='failed',busy=!bad&&/HTTP (429|5\d\d)/.test(String(m.err||''));
- el.innerHTML='<span class="txt">'+esc2(m.text)+'</span><span class="st '+(bad?'red':'dim')+'">'+
-  (bad?'موصلتش — دوس لإعادة المحاولة':(busy?'الخدمة مشغولة — بحاول تاني':'لسه بتبعت…'))+'</span>';
+ const bad=m.state==='failed',needKey=m.state==='key',busy=!bad&&!needKey&&/HTTP (429|5\d\d)/.test(String(m.err||''));
+ el.innerHTML='<span class="txt">'+esc2(m.text)+'</span><span class="st '+(bad||needKey?'red':'dim')+'">'+
+  (bad?'موصلتش — دوس لإعادة المحاولة':(needKey?'محتاج مفتاح الخدمة — دوس هنا':(busy?'الخدمة مشغولة — بحاول تاني':'لسه بتبعت…')))+'</span>';
  if(bad)el.onclick=()=>{obUpd(m.id,{state:'sending',tries:0,next:0});renderOb();flushOb()};
+ if(needKey)el.onclick=()=>gateShow('المفتاح مرفوض — جرّب تاني');
  return el;
 }
 function renderOb(){
@@ -437,6 +438,13 @@ async function flushOb(){
   dupMark(m);obDel(m.id);window.__mine=null;JG.clear();
   if(m.person===cur){clearTyping();renderOb();setTimeout(()=>loadChat(true),900)}
  }catch(err){
+  if(/401/.test(String((err&&err.message)||err))){
+   /* مفتاح مرفوض أو مش موجود: مش هنعمل ريتراي عبث — بنطلب المفتاح والرسالة بتفضل محفوظة */
+   keySet('');obUpd(m.id,{tries:0,next:0,state:'key',err:'401'});
+   if(m.person===cur){clearTyping();renderOb()}
+   gateShow('المفتاح مرفوض — جرّب تاني');
+   return;
+  }
   const tries=(m.tries||0)+1;
   const delay=OB_DELAYS[Math.min(tries-1,OB_DELAYS.length-1)];
   const final=tries>=OB_DELAYS.length;
@@ -597,8 +605,8 @@ async function loadHQ(){
    const t2=t.match(/^([\w-]+)\s*\|/);if(!asg&&t2)asg=t2[1];
    return {number:i.number,title:i.title,state:i.state,url:i.html_url,updated_at:i.updated_at,assignee:asg,raw:t,body:body};
   });
-  window.__hq=out;
-  try{localStorage.setItem(CK,JSON.stringify({at:Date.now(),data:out}))}catch(e){}
+  window.__hq=out.length?out:null;
+  if(out.length){try{localStorage.setItem(CK,JSON.stringify({at:Date.now(),data:out}))}catch(e){}}
  }catch(e){if(!window.__hq)window.__hq=null}
 }
 /* الحالة (STATE) بتتحفظ في المتصفح: لو الخدمة ردت 429 أو وقعت، المقر بيفتح بآخر نسخة
