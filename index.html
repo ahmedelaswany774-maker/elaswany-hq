@@ -298,7 +298,7 @@ function renderTasks(p){
  else h+='<div class="none">مفيش مهام مسجّلة</div>';
  h+='<h3 style="margin-top:8px">آخر مخرج</h3>';
  const last=done[0];
- h+=last?'<div><a href="'+(last.url||'#')+'">#'+last.number+' '+esc2(lastTitle(t).slice(0,40))+'</a> · '+String(last.updated_at||'').slice(0,10)+'</div>':'<div class="none">مفيش مخرج مسجّل</div>';
+ h+=last?'<div><a href="'+(last.url||'#')+'">#'+last.number+' '+esc2(tTitle(last).slice(0,40))+'</a> · '+String(last.updated_at||'').slice(0,10)+'</div>':'<div class="none">مفيش مخرج مسجّل</div>';
  tk.innerHTML=h;
 }
 function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
