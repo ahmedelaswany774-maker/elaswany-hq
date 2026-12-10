@@ -633,6 +633,21 @@ function gateShow(msg){
  if(msg)g.querySelector('#gerr').textContent=msg;
  const i=g.querySelector('#gk');if(i)i.focus();
 }
+/* دخول بضغطة: لينك فيه توكن قصير العمر واستخدام واحد (#t=…) بيتبدّل بجلسة على الجهاز.
+   المفتاح نفسه عمره ما بيظهر هنا. التوكن بيتشال من العنوان فورًا. */
+async function redeemLink(){
+ try{
+  const m=(location.hash||'').match(/[#&]t=([^&]+)/);
+  if(!m)return false;
+  const t=decodeURIComponent(m[1]);
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  const r=await fetch(SVC+'/api/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t})});
+  if(!r.ok){window.__linkErr=r.status===401?'اللينك انتهى أو اتستخدم — اطلب لينك جديد':'الخدمة مش بترد — جرّب تاني';return false}
+  const j=await r.json();
+  if(j&&j.session){keySet(j.session);return true}
+ }catch(e){window.__linkErr='موصلتش بالخدمة — جرّب تاني'}
+ return false;
+}
 function bootData(){try{if(typeof boot==='function')boot();}catch(e){}}
 
 /* كاش: الخدمة حدها ١٢ طلب/دقيقة لكل IP — فمش معقول كل فتحة شات تضرب طلب لكل تذكرة */
@@ -758,7 +773,10 @@ async function fetchState(){
  throw lastErr||new Error('no state');
 }
 async function boot(){
- if(!keyGet()){gateShow();return}
+ if(!keyGet()){
+  const ok=await redeemLink();
+  if(!ok){gateShow(window.__linkErr||'');return}
+ }
  dsLoad().then(function(){if(!C.hidden&&people[cur])applyBanner(people[cur])});
  try{
   try{ISS=await ghIssues()}catch(e){ISS=[]}
