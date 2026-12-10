@@ -38,7 +38,7 @@ main{flex:1;min-height:0;padding:6px}
  display:flex;align-items:center;gap:5px;background:var(--g2);color:var(--cream);border:2px solid var(--gold);border-radius:99px;
  padding:2px 9px;font-weight:700;font-size:clamp(9px,5cqw,18px);white-space:nowrap}
 .lamp{width:.7em;height:.7em;border-radius:50%;background:#3fbf6f;box-shadow:0 0 6px currentColor;color:#3fbf6f}
-.lamp.a{background:#e0a431;color:#e0a431}.lamp.r{background:#e0533d;color:#e0533d}#tk{padding:10px 14px;border-bottom:1px solid #d8cfbe;background:#f7f2e7;font-size:clamp(11px,4.6cqw,15px);color:#2b2b2b}
+.lamp.a{background:#e0a431;color:#e0a431}.lamp.r{background:#e0533d;color:#e0533d}#tk{max-height:30%;overflow:auto;flex:0 0 auto;padding:10px 14px;border-bottom:1px solid #d8cfbe;background:#f7f2e7;font-size:clamp(11px,4.6cqw,15px);color:#2b2b2b}
 #tk h3{margin:0 0 6px;font-size:1em;color:#1b4d3e}
 #tk ul{margin:0;padding-inline-start:18px}
 #tk li{margin:2px 0}
@@ -73,6 +73,9 @@ main{flex:1;min-height:0;padding:6px}
 .cbanner{flex:0 0 auto;margin:6px 10px 0;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;
  background:rgba(201,162,75,.15);border:1px solid rgba(201,162,75,.5);color:#f3d27a;text-align:start}
 .cbanner[hidden]{display:none}
+.cbanner.warn{background:rgba(170,50,30,.18);border-color:rgba(190,70,45,.6);color:#ffb9a6}
+.desk .ans.offline{color:#e0836f;opacity:1}
+.desk .ans.model{color:#8fc7ff;opacity:1}
 #b.zoom .desk small{display:block}
 .nm{display:flex;gap:.3em;margin-top:.25em;font-size:var(--t);font-weight:700;color:#fff}
 .nm i{font-style:normal;border-radius:99px;padding:0 .45em;line-height:1.5;white-space:nowrap}
@@ -85,7 +88,7 @@ main{flex:1;min-height:0;padding:6px}
 .sh header{background:var(--g2);color:var(--cream);border:0;border-bottom:3px solid var(--gold)}
 .sh .av{width:44px;height:44px;margin:0}
 #cx{all:unset;cursor:pointer;font-size:20px;padding:4px 8px;color:var(--cream)}
-#cm{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+#cm{flex:1 1 auto;min-height:112px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
 #cm div{max-width:80%;padding:7px 12px;border-radius:14px;background:var(--g2);color:#fff;align-self:flex-start;font-size:14px}
 #cm .sys{align-self:center;background:none;color:#7a6a50;font-size:12px}
 #cf{display:flex;gap:8px;padding:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));border-top:1px solid #d3c3a1}
@@ -181,7 +184,7 @@ function build(){
    const i=k++;people.push(p);S.push({o:0,e:0,d:di});
    const b=document.createElement('button');b.className='p';b.dataset.k=i;b.dataset.id=p[6]||'';
    const av=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
-   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}<i class="dot ${IS_ON(p[6])?'on':'off'}"></i></b><small>${p[1]}</small>${ANS_NOTE(p[6])?'<small class="ans">بيجاوب عليه مكتب المدير</small>':''}</span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
+   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}<i class="dot ${IS_ON(p[6])?'on':'off'}"></i></b><small>${p[1]}</small><small class="${ANS_CLASS(p[6])}">${ANS_NOTE(p[6])}</small></span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
    st.appendChild(b);
   });
   B.appendChild(r);
@@ -241,10 +244,16 @@ function chat(i){
  cur=i;const p=people[i];
  document.getElementById('ca').innerHTML=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
  document.getElementById('cn').textContent=p[0];
- document.getElementById('cr').textContent=p[1]+' · '+DEPTS[S[i].d][0]+(ANS_NOTE(p[6])?' · بيجاوب عليه مكتب المدير':'');
- const bn=document.getElementById('cbanner');
- bn.hidden=!ANS_NOTE(p[6]);
- bn.textContent=ANS_NOTE(p[6])?'الموظف ده لسه مش موصول — الرسالة هتوصل لمكتب المدير':'';
+ document.getElementById('cr').textContent=p[1]+' · '+DEPTS[S[i].d][0]+'';
+ const bn=document.getElementById('cbanner'),rt0=RT(p[6]);
+ bn.hidden=false;
+ if(rt0==='offline'){bn.textContent='الموظف ده مش موصول — مفيش وكيل متصل بيه لسه، فالرسالة مش هتتبعت';bn.className='cbanner warn'}
+ else if(rt0==='exec'){bn.textContent='مكتب المدير للأسئلة العامة — المهمة المتخصصة ابعتها لمكتبها';bn.className='cbanner'}
+ else if(rt0==='model'){bn.textContent='بيرد عليك '+MODEL_NAME[p[6]]+' نفسه';bn.className='cbanner'}
+ else {bn.textContent='مكتب متخصص — بيرد عليه وكيله';bn.className='cbanner'}
+ const ci0=document.getElementById('ci'),sb0=document.querySelector('#cf button');
+ ci0.disabled=(rt0==='offline');if(sb0)sb0.disabled=(rt0==='offline');
+ ci0.placeholder=(rt0==='offline'?'مش موصول':'اكتب رسالتك…');
  C.hidden=false;document.getElementById('ci').focus();
  cm.innerHTML='<div class="sys">بجيب الرسايل…</div>';
  if(typeof renderOb==="function")renderOb();
@@ -275,17 +284,25 @@ function renderTasks(p){
 function esc2(t){return String(t).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
 function showTyping(){if(document.getElementById('typ'))return;const d=document.createElement('div');d.className='sys';d.id='typ';d.textContent='بيكتب…';cm.appendChild(d);cm.scrollTop=cm.scrollHeight}
 function clearTyping(){const t=document.getElementById('typ');if(t)t.remove()}
-function schedule(){clearTimeout(window.__t);const d=window.__backoff?Math.min(window.__backoff,60):15;window.__t=setTimeout(()=>{if(!C.hidden)loadChat(false)},d*1000)}
+function schedule(){clearTimeout(window.__t);
+ /* ٣٠ ثانية عادي، و٦٠ لو فيه رسالة في الطابور: نسيب حد الطلبات للإرسال بدل القراءة */
+ const d=window.__backoff?Math.min(window.__backoff,60):((typeof obGet==='function'&&obGet().length)?60:30);
+ window.__t=setTimeout(()=>{if(!C.hidden)loadChat(false)},d*1000)}
 async function loadChat(full){
  const p=people[cur],id=p[6]||'';
  try{
   if(full||!window.__mine){
-   const list=(await jget('/api/issues')).issues||[];
-   const mine=list.filter(x=>(x.title||'').indexOf('[HQ-CHAT] '+id)===0).map(x=>x.number);
+   const list=await ghIssues();
+   const fresh=list.filter(x=>(x.title||'').indexOf('[HQ-CHAT] '+id)===0).map(x=>x.number);
+   /* قايمة الخدمة ممكن تكون متأخرة لحظة بعد الإرسال — فبندمّج اللي عرفناه قبل كده */
+   window.__nums=window.__nums||{};
+   const mine=[...new Set([...fresh,...(window.__nums[id]||[])])];
+   window.__nums[id]=mine;
    const out=[];
    for(const n of mine){
     const d=await jget('/api/issue/'+n);
-    const raw=d.body||'';const b=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
+    let raw=d.body||'';if(!raw)raw=await threadBody(n);
+    const b=raw.indexOf('\n---\n')>=0?raw.split('\n---\n')[1]:raw;
     out.push({at:d.created_at||'',k:'me',t:(b||'').trim()});
     (d.comments||[]).forEach(c=>{const cb=c.body||'';if(!/^HQ-?CHAT/.test(cb))return;
      const t=cb.split('\n').slice(1).filter(l=>l.indexOf('status:')!==0).join('\n').trim();
@@ -338,7 +355,12 @@ document.getElementById('cx').onclick=close;
 C.addEventListener('click',e=>{if(e.target===C)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){C.hidden?zoom(null):close()}});
 /* ===== طابور الإرسال: الرسالة تتحفظ الأول ومتضيعش ===== */
-const OB_KEY='hq_outbox_v1',OB_DELAYS=[5,15,30,60];
+const OB_KEY='hq_outbox_v1',OB_DELAYS=[5,15,30,60],DUP_KEY='hq_dup_v1',DUP_MS=120000;
+/* منع التكرار: لو نفس النص اتبعت لنفس المكتب ونجح في آخر دقيقتين، التاني بيتشال
+   بدل ما يطلع تذكرتين (حصل فعلًا: #71 و#72). */
+function dupKey(m){return m.emp+'|'+String(m.text||'').trim()}
+function dupSeen(m){try{const o=JSON.parse(localStorage.getItem(DUP_KEY)||'{}');return Date.now()-(o[dupKey(m)]||0)<DUP_MS}catch(e){return false}}
+function dupMark(m){try{const o=JSON.parse(localStorage.getItem(DUP_KEY)||'{}');o[dupKey(m)]=Date.now();localStorage.setItem(DUP_KEY,JSON.stringify(o))}catch(e){}}
 const obGet=()=>{try{return JSON.parse(localStorage.getItem(OB_KEY)||'[]')}catch(e){return[]}};
 const obSet=a=>{try{localStorage.setItem(OB_KEY,JSON.stringify(a))}catch(e){}};
 function obAdd(m){const a=obGet();a.push(m);obSet(a)}
@@ -347,9 +369,9 @@ function obDel(id){obSet(obGet().filter(x=>x.id!==id))}
 function obBubble(m){
  const el=document.createElement('div');el.className='ob';
  el.dataset.ob=m.id;
- const bad=m.state==='failed';
+ const bad=m.state==='failed',busy=!bad&&/HTTP (429|5\d\d)/.test(String(m.err||''));
  el.innerHTML='<span class="txt">'+esc2(m.text)+'</span><span class="st '+(bad?'red':'dim')+'">'+
-  (bad?'موصلتش — دوس لإعادة المحاولة':'لسه بتبعت…')+'</span>';
+  (bad?'موصلتش — دوس لإعادة المحاولة':(busy?'الخدمة مشغولة — بحاول تاني':'لسه بتبعت…'))+'</span>';
  if(bad)el.onclick=()=>{obUpd(m.id,{state:'sending',tries:0,next:0});renderOb();flushOb()};
  return el;
 }
@@ -360,18 +382,38 @@ function renderOb(){
  cm.scrollTop=cm.scrollHeight;
 }
 let obBusy=false;
-function obBtn(dis){const b=document.querySelector('#cf button');if(b)b.disabled=dis}
+function obBtn(dis){const b=document.querySelector('#cf button');if(b)b.disabled=dis||RT((people[cur]||[])[6])==='offline'}
+async function dupOnServer(m){
+ if(!m.tries)return false;
+ try{
+  const list=await ghIssues();
+  const t='[HQ-CHAT] '+m.emp+' | '+m.name;
+  const now=Date.now();
+  const c=list.filter(x=>(x.title||'')===t&&(now-new Date(x.created_at).getTime())<120000);
+  if(!c.length)return false;
+  const body=String(c[0].body||'');
+  return body.indexOf(String(m.text||'').trim().slice(0,30))>=0;
+ }catch(e){return false}
+}
 async function flushOb(){
  if(obBusy)return;
  const a=obGet();if(!a.length)return;
  const m=a[0];
  if(m.next&&Date.now()<m.next){clearTimeout(window.__obT);window.__obT=setTimeout(flushOb,1500);return}
+ if(dupSeen(m)||await dupOnServer(m)){dupMark(m);obDel(m.id);window.__mine=null;JG.clear();if(m.person===cur)renderOb();return}
  obBusy=true;obBtn(true);
  try{
   const r=await fetch(SVC+'/api/issue',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({title:'[HQ-CHAT] '+m.emp+' | '+m.name,body:'HQ-CHAT\nإلى: '+m.name+'\n---\n'+m.text})});
   if(!r.ok){const t=await r.text().catch(()=>'');const e=new Error('HTTP '+r.status);e.code=r.status;throw e}
-  obDel(m.id);window.__mine=null;
+  const jr=await r.json().catch(()=>null);
+  if(jr&&jr.number){
+   sentSet(jr.number,m.text);
+   window.__nums=window.__nums||{};
+   const arr=window.__nums[m.emp]||[];if(arr.indexOf(jr.number)<0)arr.push(jr.number);
+   window.__nums[m.emp]=arr;
+  }
+  dupMark(m);obDel(m.id);window.__mine=null;JG.clear();
   if(m.person===cur){clearTyping();renderOb();setTimeout(()=>loadChat(true),900)}
  }catch(err){
   const tries=(m.tries||0)+1;
@@ -383,12 +425,13 @@ async function flushOb(){
  }
  finally{obBusy=false;obBtn(false)}
 }
-window.addEventListener('online',()=>{obGet().forEach(m=>obUpd(m.id,{next:0}));flushOb()});
+window.addEventListener('online',()=>{obGet().forEach(m=>{if(m.state!=='failed')obUpd(m.id,{next:0})});flushOb()});
 setInterval(()=>{const a=obGet();if(a.length&&(!a[0].next||Date.now()>=a[0].next))flushOb()},10000);
 
 document.getElementById('cf').onsubmit=e=>{
  e.preventDefault();
  const inp=document.getElementById('ci'),text=inp.value.trim();if(!text)return;
+ if(RT((people[cur]||[])[6])==='offline'){inp.value='';return}
  const p2=people[cur];
  obAdd({id:'m'+Date.now()+Math.random().toString(36).slice(2,6),person:cur,emp:(p2[6]||'hq'),
   name:p2[0],text,at:Date.now(),tries:0,next:0,state:'sending'});
@@ -400,17 +443,55 @@ document.getElementById('cf').onsubmit=e=>{
 
 /* ===== live data ===== */
 const SVC='https://hq-issue-api.onrender.com';
-async function jget(p){const r=await fetch(SVC+p,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);return r.json()}
+/* كاش: الخدمة حدها ١٢ طلب/دقيقة لكل IP — فمش معقول كل فتحة شات تضرب طلب لكل تذكرة */
+const JGET_TTL=45000,JG=new Map();
+async function jget(p){
+ const c=JG.get(p);if(c&&Date.now()-c.at<JGET_TTL)return c.data;
+ const r=await fetch(SVC+p,{cache:'no-cache'});if(!r.ok)throw new Error(r.status);
+ const d=await r.json();JG.set(p,{at:Date.now(),data:d});return d}
 
 /* ===== fallback: read the thread straight from GitHub when the service rate-limits us =====
    Anonymous GitHub API = 60 requests/hour per IP, so the fallback is throttled to once a
    minute (window.__ghAt). Each run costs 2 calls: list + comments of the newest thread. */
 const GH='https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq';
-/* المكاتب اللي وكيلها بيرد بنفسه — فاضية دلوقتي: كل الردود من مكتب المدير */
-const SELF_ANSWER=[];
-const ANS_NOTE=id=>SELF_ANSWER.indexOf(id)<0;
-const IS_ON=id=>SELF_ANSWER.indexOf(id)>=0;
+/* ===== وجهة كل مكتب: مين بيرد على الرسالة فعلاً =====
+   model = الموديل نفسه · exec = مكتب المدير (أسئلة عامة) ·
+   agent = مكتب متخصص بيرد عليه وكيله · offline = مفيش وكيل متصل */
+const ROUTE={gemini:'model',chatgpt:'model',claude:'model',exec:'exec',hq:'agent'};
+const RT=id=>ROUTE[id]||'offline';
+const MODEL_NAME={gemini:'جيميناي',chatgpt:'شات جي بي تي',claude:'كلود'};
+function ANS_NOTE(id){const r=RT(id);
+ if(r==='model')return 'بيرد: '+(MODEL_NAME[id]||'موديل');
+ if(r==='exec')return 'أسئلة عامة';
+ if(r==='agent')return 'مكتب متخصص';
+ return 'مش موصول';}
+const ANS_CLASS=id=>'ans '+RT(id);
+const IS_ON=id=>RT(id)!=='offline';
+/* قايمة التذاكر بتيجي من GitHub مباشرة: خدمة hq-issue-api بترجّع الأحدث بس (١٦ من ٣٧)،
+   والقطع ده هو اللي كان بيخلي المقر يبان ناقص. الخدمة بتفضل للتعليقات بس. */
+let GH_ISS={at:0,data:null};
+async function ghIssues(){
+ if(GH_ISS.data&&Date.now()-GH_ISS.at<300000)return GH_ISS.data;
+ try{
+  const a=await ghJson('/issues?state=all&per_page=100');
+  GH_ISS={at:Date.now(),data:a};return a;
+ }catch(e){
+  const s2=(await jget('/api/issues')).issues||[];return s2;
+ }
+}
 async function ghJson(p){const r=await fetch(GH+p,{cache:'no-cache'});if(!r.ok)throw new Error('gh '+r.status);return r.json()}
+/* الخدمة بترجّع التذكرة من غير نصها (مفيش body خالص)، فنص رسالة العميل بنجيبه من GitHub
+   مرة واحدة لكل تذكرة وبنحفظه، عشان كل فتحة شات تفضل طلب واحد بس. */
+const BODY_KEY='hq_body_v1',SENT_KEY='hq_sent_v1';
+function sentSet(n,t){try{const o=JSON.parse(localStorage.getItem(SENT_KEY)||'{}');o[n]=t;localStorage.setItem(SENT_KEY,JSON.stringify(o))}catch(e){}}
+function sentGet(n){try{return (JSON.parse(localStorage.getItem(SENT_KEY)||'{}'))[n]||''}catch(e){return ''}}
+function bodyGet(n){try{const o=JSON.parse(localStorage.getItem(BODY_KEY)||'{}');return o[n]||''}catch(e){return ''}}
+function bodySet(n,v){try{const o=JSON.parse(localStorage.getItem(BODY_KEY)||'{}');o[n]=v;localStorage.setItem(BODY_KEY,JSON.stringify(o))}catch(e){}}
+async function threadBody(n){
+ const c=bodyGet(n);if(c)return c;
+ try{const d=await ghJson('/issues/'+n);const b=d.body||'';if(b){bodySet(n,b);return b}}catch(e){}
+ const own=sentGet(n);return own?'HQ-CHAT\n---\n'+own:'';
+}
 async function loadChatViaGitHub(id){
  if(window.__ghAt&&Date.now()-window.__ghAt<60000)return null;   // throttle: once a minute
  window.__ghAt=Date.now();
@@ -436,6 +517,9 @@ function numsFor(p){
  return {o:null,e:null};
 }
 async function loadHQ(){
+ const CK='hq_hq_v1';
+ try{const c=JSON.parse(localStorage.getItem(CK)||'null');
+  if(c&&Date.now()-c.at<300000&&c.data){window.__hq=c.data;return}}catch(e){}
  try{
   const r=await fetch('https://api.github.com/repos/ahmedelaswany774-maker/elaswany-hq/issues?state=all&per_page=100',{cache:'no-cache'});
   if(!r.ok)throw new Error('gh '+r.status);
@@ -455,14 +539,34 @@ async function loadHQ(){
    out.push({number:i.number,title:i.title,state:i.state,url:i.html_url,updated_at:i.updated_at,assignee:asg,raw:t});
   }
   window.__hq=out;
- }catch(e){window.__hq=null}
+  try{localStorage.setItem(CK,JSON.stringify({at:Date.now(),data:out}))}catch(e){}
+ }catch(e){if(!window.__hq)window.__hq=null}
+}
+/* الحالة (STATE) بتتحفظ في المتصفح: لو الخدمة ردت 429 أو وقعت، المقر بيفتح بآخر نسخة
+   معروفة بدل ما يبان فاضي بـ«٠ موظف». وبنحاول مرتين قبل ما نستسلم. */
+const STATE_KEY='hq_state_v1';
+/* آخر جرد معروف (٢٧ مكتب) — بيتستعمل لو الخدمة ردت 429 والكاش فاضي، عشان المقر
+   ميفضلش فاضي بـ«٠ موظف» أبدًا. البيانات الحقيقية بتفضّل عليه أول ما توصل. */
+const EMBED_STATE={a:[{"i": "exec", "n": "مكتب المدير", "rm": "الإدارة التنفيذية"}, {"i": "hiring", "n": "مسؤول التعيينات", "rm": "الإدارة التنفيذية"}, {"i": "audio", "n": "مهندس الصوت", "rm": "الإنتاج الإبداعي"}, {"i": "marwan", "n": "مروان الشاذلي", "rm": "الإنتاج الإبداعي"}, {"i": "nour", "n": "نور الشربيني", "rm": "الإنتاج الإبداعي"}, {"i": "bishoy", "n": "بيشوي فؤاد", "rm": "الإنتاج الإبداعي"}, {"i": "ashraf", "n": "أشرف حجازي", "rm": "الإنتاج الإبداعي"}, {"i": "decor", "n": "مهندس الديكور", "rm": "الإنتاج الإبداعي"}, {"i": "animator", "n": "مبرمج التحريك", "rm": "الإنتاج الإبداعي"}, {"i": "gedo", "n": "حكايات جدو", "rm": "القنوات والنشر"}, {"i": "waqeaa", "n": "المحتوى الأصلي", "rm": "القنوات والنشر"}, {"i": "sheikh", "n": "قصص واقعية", "rm": "القنوات والنشر"}, {"i": "taqni", "n": "ناشر تقني", "rm": "القنوات والنشر"}, {"i": "ayman", "n": "أيمن الغندور", "rm": "القنوات والنشر"}, {"i": "fbpage", "n": "مسؤول فيسبوك", "rm": "القنوات والنشر"}, {"i": "tamer", "n": "تامر", "rm": "التقنية والأنظمة"}, {"i": "flow", "n": "بايبلاين فلو", "rm": "التقنية والأنظمة"}, {"i": "srt", "n": "تفريغ SRT", "rm": "التقنية والأنظمة"}, {"i": "hq", "n": "مهندس المقر", "rm": "التقنية والأنظمة"}, {"i": "matrqe", "n": "المطرقع", "rm": "التقنية والأنظمة"}, {"i": "salah", "n": "صلاح مراد", "rm": "الجودة والمراجعة"}, {"i": "trends", "n": "قناص التريندات", "rm": "النمو والعملاء"}, {"i": "commission", "n": "صياد العمولات", "rm": "النمو والعملاء"}, {"i": "clients", "n": "صياد العملاء", "rm": "النمو والعملاء"}, {"i": "chatgpt", "n": "شات جي بي تي", "rm": "الاستشاريين"}, {"i": "gemini", "n": "جيميناي", "rm": "الاستشاريين"}, {"i": "claude", "n": "كلود", "rm": "الاستشاريين"}]};
+function stateGet(){try{const c=JSON.parse(localStorage.getItem(STATE_KEY)||'null');return (c&&c.s)||null}catch(e){return null}}
+function stateSet(s){try{localStorage.setItem(STATE_KEY,JSON.stringify({at:Date.now(),s:s}))}catch(e){}}
+async function fetchState(){
+ let lastErr=null;
+ for(let k=0;k<2;k++){
+  try{
+   const st=await jget('/api/issue/1');
+   const hs=(st.comments||[]).filter(c=>(c.body||'').startsWith('HQSTATE'));
+   if(hs.length){const s=JSON.parse(hs[hs.length-1].body.slice(7).trim());if(s){stateSet(s);return s}}
+   throw new Error('no state');
+  }catch(e){lastErr=e;JG.delete('/api/issue/1');await new Promise(r=>setTimeout(r,1200))}
+ }
+ throw lastErr||new Error('no state');
 }
 async function boot(){
  try{
-  ISS=(await jget('/api/issues')).issues||[];
-  const st=await jget('/api/issue/1');
-  const hs=(st.comments||[]).filter(c=>(c.body||'').startsWith('HQSTATE'));
-  const S0=hs.length?JSON.parse(hs[hs.length-1].body.slice(7).trim()):null;
+  try{ISS=await ghIssues()}catch(e){ISS=[]}
+  let S0=null;
+  try{S0=await fetchState()}catch(e){S0=stateGet()||EMBED_STATE}
   if(!S0)throw new Error('no state');
   /* يدعم الصيغتين: agents الكاملة أو a المضغوطة */
   const AGS=(S0.agents||(S0.a||[]).map(x=>({id:x.i,name:x.n,role:x.ro||'',room:x.rm}))).filter(a=>a&&a.room);
@@ -474,7 +578,7 @@ async function boot(){
   people.forEach((p,ix)=>{const n=numsFor(p);S[ix].o=n.o;S[ix].e=n.e});
   paint();
  }catch(e){
-  document.getElementById('sub').textContent='مش قادر أجيب بيانات المقر دلوقتي';
+  document.getElementById('sub').textContent='مش قادر أجيب بيانات المقر دلوقتي — افتح الصفحة تاني بعد شوية';
  }
 }
 
