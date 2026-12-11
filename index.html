@@ -69,7 +69,7 @@ main{flex:1;min-height:0;padding:6px}
 .desk small{display:none;font-size:.85em;color:#fff;line-height:1.2;margin-top:.1em}
 .desk .ans{display:block;font-size:calc(var(--t)*.72);opacity:.85;font-weight:700;margin-top:1px;line-height:1.15;white-space:nowrap;overflow:hidden}
 .desk .dot{display:inline-block;width:.42em;height:.42em;border-radius:50%;margin-inline-start:.25em;vertical-align:middle}
-.desk .dot.on{background:#3fbf6f;box-shadow:0 0 4px #3fbf6f}
+.desk .dot.on{background:#3fbf6f;box-shadow:0 0 4px #3fbf6f}.desk .dot.configured{background:#e0a431;box-shadow:0 0 4px #e0a431}
 .desk .dot.off{background:#8d8d8d}
 .cbanner{flex:0 0 auto;margin:6px 10px 0;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;
  background:#efe2c2;border:1px solid #a98527;color:#3f3208;text-align:start}
@@ -186,7 +186,7 @@ function build(){
    const i=k++;people.push(p);S.push({o:0,e:0,d:di});
    const b=document.createElement('button');b.className='p';b.dataset.k=i;b.dataset.id=p[6]||'';
    const av=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
-   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}<i class="dot ${IS_ON(p[6])?'on':'off'}"></i></b><small>${p[1]}</small><small class="${ANS_CLASS(p[6])}">${ANS_NOTE(p[6])}</small></span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
+   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}<i class="dot ${IS_ON(p[6])}"></i></b><small>${p[1]}</small><small class="${ANS_CLASS(p[6])}">${ANS_NOTE(p[6])}</small></span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
    st.appendChild(b);
   });
   B.appendChild(r);
@@ -245,7 +245,7 @@ function applyBanner(p){
   bn.textContent='الموظف ده غير مربوط بوكيله في Instinct — الرسالة مش هتتبعت لحد ما الربط يتفعل';
   bn.className='cbanner warn';
  }else{
-  bn.textContent='متصل بوكيله في Instinct — رسالتك هتروح للموظف ده تحديدًا';
+  bn.textContent='إعداد ربط الموظف موجود — الرسالة هتتوجه لمعرّف وكيله في Instinct';
   bn.className='cbanner';
  }
 }
@@ -533,18 +533,6 @@ function renderOb(){
 }
 let obBusy=false;
 function obBtn(dis){const b=document.querySelector('#cf button');if(b)b.disabled=dis||RT((people[cur]||[])[6])==='offline'}
-async function dupOnServer(m){
- if(!m.tries)return false;
- try{
-  const list=await ghIssues();
-  const t='[HQ-CHAT] '+m.emp+' | '+m.name;
-  const now=Date.now();
-  const c=list.filter(x=>(x.title||'')===t&&(now-new Date(x.created_at).getTime())<120000);
-  if(!c.length)return false;
-  const body=String(c[0].body||'');
-  return body.indexOf(String(m.text||'').trim().slice(0,30))>=0;
- }catch(e){return false}
-}
 async function flushOb(){
  if(obBusy)return;
  const a=obGet();if(!a.length)return;
@@ -687,15 +675,12 @@ async function jget(p,force){
 /* ===== fallback: read the thread straight from GitHub when the service rate-limits us =====
    Anonymous GitHub API = 60 requests/hour per IP, so the fallback is throttled to once a
    minute (window.__ghAt). Each run costs 2 calls: list + comments of the newest thread. */
-/* ===== وجهة كل مكتب: مين بيرد على الرسالة فعلاً =====
-   model = الموديل نفسه · exec = مكتب المدير (أسئلة عامة) ·
-   agent = مكتب متخصص بيرد عليه وكيله · offline = مفيش وكيل متصل */
+/* حالة الربط تأتي من الخدمة: agent = mapping + gateway credentials configured; offline = not configured. */
 const AGENT_STATUS={};
 const RT=id=>AGENT_STATUS[id]==='agent'?'agent':'offline';
-const MODEL_NAME={gemini:'جيميناي',chatgpt:'شات جي بي تي',claude:'كلود'};
-function ANS_NOTE(id){return RT(id)==='agent'?'وكيله متصل في Instinct':'غير مربوط';}
+function ANS_NOTE(id){return RT(id)==='agent'?'إعداد ربط Instinct موجود':'غير مربوط';}
 const ANS_CLASS=id=>'ans '+RT(id);
-const IS_ON=id=>RT(id)!=='offline';
+const IS_ON=id=>RT(id)==='agent'?'configured':'off';
 /* قايمة التذاكر بتيجي من GitHub مباشرة: خدمة hq-issue-api بترجّع الأحدث بس (١٦ من ٣٧)،
    والقطع ده هو اللي كان بيخلي المقر يبان ناقص. الخدمة بتفضل للتعليقات بس. */
 let GH_ISS={at:0,data:null};
