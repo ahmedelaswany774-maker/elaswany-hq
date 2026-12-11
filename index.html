@@ -778,6 +778,23 @@ async function loadAgentStatus(){
  Object.keys(AGENT_STATUS).forEach(k=>delete AGENT_STATUS[k]);
  Object.assign(AGENT_STATUS,d.agents||{});
 }
+function paintAgentStatus(){
+ B.querySelectorAll('.p').forEach(function(b){
+  const id=b.dataset.id, dot=b.querySelector('.dot'), note=b.querySelector('.ans');
+  if(dot)dot.className='dot '+IS_ON(id);
+  if(note){note.className=ANS_CLASS(id);note.textContent=ANS_NOTE(id)}
+ });
+ if(!C.hidden&&people[cur]){
+  applyBanner(people[cur]);
+  const off=RT(people[cur][6])==='offline';
+  const ci=document.getElementById('ci');if(ci){ci.disabled=off;ci.placeholder=off?'مش مربوط بوكيله':'اكتب رسالتك…'}
+  obBtn(off);
+ }
+}
+setInterval(async function(){
+ if(!keyGet())return;
+ try{await loadAgentStatus();paintAgentStatus();if(obGet().length)flushOb()}catch(e){}
+},60000);
 async function boot(){
  if(!keyGet()){
   const ok=await redeemLink();
