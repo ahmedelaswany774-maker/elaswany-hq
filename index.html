@@ -379,8 +379,9 @@ function cmList(cs,id,fb){
  (cs||[]).forEach(function(c){
   const p=cmClean(c.body);if(!p)return;
   const at=c.created_at||fb||'';
+  if(p.st==='dispatch_failed'){out.push({at:at,k:'sys',t:'تعذر إرسال الرسالة إلى وكيل Instinct'});return}
   if(p.t){
-   if(dsOf(id)==='agent'&&/مش موصول/.test(p.t))return;
+   if(dsOf(id)!=='agent'&&/مش موصول/.test(p.t))return;
    out.push({at:at,k:'them',t:p.t});
   }else if(p.st){
    out.push({at:at,k:'sys',t:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[p.st]||p.st)});
@@ -548,6 +549,8 @@ async function flushOb(){
  if(obBusy)return;
  const a=obGet();if(!a.length)return;
  const m=a[0];
+ if(m.state==='unconfigured'&&RT(m.emp)==='offline')return;
+ if(m.state==='unconfigured'&&RT(m.emp)==='agent')obUpd(m.id,{state:'sending',tries:0,next:0});
  if(m.next&&Date.now()<m.next){clearTimeout(window.__obT);window.__obT=setTimeout(flushOb,1500);return}
  if(dupSeen(m)){obDel(m.id);window.__mine=null;JG.clear();if(m.person===cur)renderOb();return}
  obBusy=true;obBtn(true);
