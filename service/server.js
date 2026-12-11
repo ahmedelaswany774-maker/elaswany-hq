@@ -8,6 +8,15 @@ const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.GITHUB_TOKEN || '';
 const KEY = process.env.HQ_KEY || '';
 const REPO = process.env.GITHUB_REPO || 'ahmedelaswany774-maker/elaswany-hq-data';
+const INSTINCT_URL = (process.env.INSTINCT_GATEWAY_URL || '').replace(/\/+$/, '');
+const INSTINCT_TOKEN = process.env.INSTINCT_GATEWAY_TOKEN || '';
+const INSTINCT_CALLBACK_KEY = process.env.INSTINCT_CALLBACK_KEY || '';
+let AGENT_MAP = {};
+try {
+  const parsed = JSON.parse(process.env.INSTINCT_AGENT_MAP || '{}');
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) AGENT_MAP = parsed;
+} catch { console.error('INSTINCT_AGENT_MAP is invalid JSON; no agents will be routed'); }
+const EMPLOYEE_IDS = new Set(['exec','hiring','audio','marwan','nour','bishoy','ashraf','decor','animator','gedo','waqeaa','sheikh','taqni','ayman','fbpage','tamer','flow','srt','hq','matrqe','salah','trends','commission','clients','chatgpt','gemini','claude']);
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://hq.elaswanystudios.dpdns.org,https://ahmedelaswany774-maker.github.io')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const MAX_BODY = Number(process.env.MAX_BODY_CHARS || 4000);
@@ -143,6 +152,29 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ok: true, service: 'hq-issue-api' }, origin);
   }
 
+  // Instinct calls back server-to-server; it does not have a browser Origin header.
+  if (req.method === 'POST' && url.pathname === '/api/agent/reply') {
+    if (!INSTINCT_CALLBACK_KEY || !secretOk(req.headers['x-instinct-callback-key'], INSTINCT_CALLBACK_KEY))
+      return send(res, 401, { error: 'callback_unauthorized' }, origin);
+    if (!TOKEN) return send(res, 500, { error: 'server_misconfigured' }, origin);
+    let payload;
+    try { payload = JSON.parse((await readBody(req)) || '{}'); }
+    catch { return send(res, 400, { error: 'bad_json' }, origin); }
+    const number = Number(payload.issue_number);
+    const employeeId = clean(payload.employee_id, 64);
+    const reply = clean(payload.reply, MAX_BODY);
+    if (!Number.isSafeInteger(number) || number < 1 || !EMPLOYEE_IDS.has(employeeId) || !reply)
+      return send(res, 400, { error: 'issue_employee_and_reply_required' }, origin);
+    if (!agentFor(employeeId)) return send(res, 403, { error: 'employee_not_mapped' }, origin);
+    const issue = await gh('/repos/' + REPO + '/issues/' + number);
+    if (issue.status !== 200) return send(res, 404, { error: 'issue_not_found' }, origin);
+    if (!(issue.data.title || '').startsWith('[HQ-CHAT] ' + employeeId + ' |'))
+      return send(res, 403, { error: 'employee_issue_mismatch' }, origin);
+    const posted = await addIssueComment(number, reply);
+    if (posted.status !== 201) return send(res, 502, { error: 'reply_storage_failed', status: posted.status }, origin);
+    return send(res, 201, { ok: true, issue_number: number }, origin);
+  }
+
   // Everything below is for the HQ page only.
   if (!ORIGINS.includes(origin)) return send(res, 403, { error: 'origin_not_allowed' }, origin);
   if (rateLimited(ip)) return send(res, 429, { error: 'rate_limited' }, origin);
@@ -168,6 +200,77 @@ const server = http.createServer(async (req, res) => {
   if (!keyOk(req.headers['x-hq-key'])) return send(res, 401, { error: 'unauthorized' }, origin);
 
   try {
+    // GET /api/agents -> only desks explicitly mapped to a real Instinct agent are online.
+    if (req.method === 'GET' && url.pathname === '/api/agents') {
+      const agents = {};
+      for (const id of EMPLOYEE_IDS) agents[id] = gatewayReady(id) ? 'agent' : 'offline';
+      return send(res, 200, { agents, gateway_configured: !!(INSTINCT_URL && INSTINCT_TOKEN && INSTINCT_CALLBACK_KEY) }, origin);
+    }
+
+    // POST /api/agent/message {employee_id, employee_name, department, message, client_message_id}
+    if (req.method === 'POST' && url.pathname === '/api/agent/message') {
+      const raw = await readBody(req);
+      let payload;
+      try { payload = JSON.parse(raw || '{}'); } catch { return send(res, 400, { error: 'bad_json' }, origin); }
+      const employeeId = clean(payload.employee_id, 64);
+      const employeeName = clean(payload.employee_name, 100);
+      const department = clean(payload.department, 100);
+      const message = clean(payload.message, MAX_BODY);
+      const clientMessageId = clean(payload.client_message_id, 100);
+      if (!EMPLOYEE_IDS.has(employeeId) || !employeeName || !department || !message)
+        return send(res, 400, { error: 'employee_message_required' }, origin);
+      const agentId = agentFor(employeeId);
+      if (!gatewayReady(employeeId))
+        return send(res, 503, { error: 'agent_not_configured', employee_id: employeeId, message: 'هذا الموظف غير مربوط بوكيله في Instinct بعد.' }, origin);
+
+      const title = '[HQ-CHAT] ' + employeeId + ' | ' + employeeName;
+      const issueBody = 'HQ-CHAT\\nالموظف: ' + employeeName + '\\nالقسم: ' + department +
+        '\\nمعرّف الوكيل: ' + agentId + '\\nمعرّف الرسالة: ' + clientMessageId + '\\n---\\n' + message;
+      const created = await gh('/repos/' + REPO + '/issues', {
+        method: 'POST', body: JSON.stringify({ title, body: issueBody }),
+      });
+      if (created.status !== 201)
+        return send(res, 502, { error: 'github_error', status: created.status, message: created.data.message }, origin);
+
+      const envelope = {
+        schema: 'instinct.hq.message.v1',
+        event: 'hq.employee.message',
+        message_id: clientMessageId || String(created.data.number),
+        employee: { id: employeeId, name: employeeName, department, agent_id: agentId },
+        conversation: { provider: 'github_issue', issue_number: created.data.number, issue_url: created.data.html_url },
+        message: { role: 'user', content: message },
+        callback: { method: 'POST', path: '/api/agent/reply', auth_header: 'X-Instinct-Callback-Key',
+          required_fields: ['issue_number', 'employee_id', 'reply'] }
+      };
+      let gateway;
+      try {
+        gateway = await fetch(INSTINCT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + INSTINCT_TOKEN,
+            'Idempotency-Key': clientMessageId || String(created.data.number) },
+          body: JSON.stringify(envelope),
+          signal: AbortSignal.timeout(20000),
+        });
+      } catch (err) {
+        await addIssueComment(created.data.number, 'status: dispatch_failed\\nتعذر الوصول إلى بوابة Instinct: ' + clean(err.message, 160));
+        return send(res, 502, { error: 'instinct_gateway_unreachable', issue_number: created.data.number }, origin);
+      }
+      const gatewayText = await gateway.text();
+      let gatewayData = {};
+      try { gatewayData = gatewayText ? JSON.parse(gatewayText) : {}; } catch {}
+      if (!gateway.ok) {
+        await addIssueComment(created.data.number, 'status: dispatch_failed\\nبوابة Instinct رفضت الطلب (HTTP ' + gateway.status + ').');
+        return send(res, 502, { error: 'instinct_gateway_rejected', status: gateway.status, issue_number: created.data.number }, origin);
+      }
+      if (typeof gatewayData.reply === 'string' && gatewayData.reply.trim()) {
+        const posted = await addIssueComment(created.data.number, clean(gatewayData.reply, MAX_BODY));
+        if (posted.status !== 201)
+          return send(res, 502, { error: 'reply_storage_failed', issue_number: created.data.number }, origin);
+        return send(res, 201, { number: created.data.number, url: created.data.html_url, state: 'answered' }, origin);
+      }
+      return send(res, 202, { number: created.data.number, url: created.data.html_url, state: 'queued' }, origin);
+    }
+
     // POST /api/issue  {title, body}
     if (req.method === 'POST' && url.pathname === '/api/issue') {
       const raw = await readBody(req);
