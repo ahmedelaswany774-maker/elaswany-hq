@@ -69,7 +69,7 @@ main{flex:1;min-height:0;padding:6px}
 .desk small{display:none;font-size:.85em;color:#fff;line-height:1.2;margin-top:.1em}
 .desk .ans{display:block;font-size:calc(var(--t)*.72);opacity:.85;font-weight:700;margin-top:1px;line-height:1.15;white-space:nowrap;overflow:hidden}
 .desk .dot{display:inline-block;width:.42em;height:.42em;border-radius:50%;margin-inline-start:.25em;vertical-align:middle}
-.desk .dot.on{background:#3fbf6f;box-shadow:0 0 4px #3fbf6f}
+.desk .dot.on{background:#3fbf6f;box-shadow:0 0 4px #3fbf6f}.desk .dot.configured{background:#e0a431;box-shadow:0 0 4px #e0a431}
 .desk .dot.off{background:#8d8d8d}
 .cbanner{flex:0 0 auto;margin:6px 10px 0;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;
  background:#efe2c2;border:1px solid #a98527;color:#3f3208;text-align:start}
@@ -186,7 +186,7 @@ function build(){
    const i=k++;people.push(p);S.push({o:0,e:0,d:di});
    const b=document.createElement('button');b.className='p';b.dataset.k=i;b.dataset.id=p[6]||'';
    const av=(window.FACES&&FACES[p[6]])?'<img src="'+FACES[p[6]]+'" alt="">':face(p,i);
-   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}<i class="dot ${IS_ON(p[6])?'on':'off'}"></i></b><small>${p[1]}</small><small class="${ANS_CLASS(p[6])}">${ANS_NOTE(p[6])}</small></span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
+   b.innerHTML=`<span class="av">${av}</span><span class="desk"><b>${p[0]}<i class="dot ${IS_ON(p[6])}"></i></b><small>${p[1]}</small><small class="${ANS_CLASS(p[6])}">${ANS_NOTE(p[6])}</small></span><span class="nm"><i class="o">✓<em></em></i><i class="e">✕<em></em></i></span>`;
    st.appendChild(b);
   });
   B.appendChild(r);
@@ -241,11 +241,13 @@ paint();
 /* ===== zoom ===== */
 function applyBanner(p){
  const bn=document.getElementById('cbanner');if(!bn)return;
- const rt=RT(p[6]);
- if(rt==='offline'){bn.textContent='الموظف ده مش موصول — مفيش وكيل متصل بيه لسه، فالرسالة مش هتتبعت';bn.className='cbanner warn'}
- else if(rt==='exec'){bn.textContent='مكتب المدير للأسئلة العامة — المهمة المتخصصة ابعتها لمكتبها';bn.className='cbanner'}
- else if(dsOf(p[6])==='agent'){bn.textContent='مكتب متخصص — يرد عليه وكيله';bn.className='cbanner'}
- else {bn.textContent='مكتب متخصص — يرد عليك مكتب المدير';bn.className='cbanner'}
+ if(RT(p[6])==='offline'){
+  bn.textContent='الموظف ده غير مربوط بوكيله في Instinct — الرسالة مش هتتبعت لحد ما الربط يتفعل';
+  bn.className='cbanner warn';
+ }else{
+  bn.textContent='إعداد ربط الموظف موجود — الرسالة هتتوجه لمعرّف وكيله في Instinct';
+  bn.className='cbanner';
+ }
 }
 const back=document.getElementById('back');
 function zoom(id){
@@ -377,8 +379,9 @@ function cmList(cs,id,fb){
  (cs||[]).forEach(function(c){
   const p=cmClean(c.body);if(!p)return;
   const at=c.created_at||fb||'';
+  if(p.st==='dispatch_failed'){out.push({at:at,k:'sys',t:'تعذر إرسال الرسالة إلى وكيل Instinct'});return}
   if(p.t){
-   if(dsOf(id)==='agent'&&/مش موصول/.test(p.t))return;
+   if(dsOf(id)!=='agent'&&/مش موصول/.test(p.t))return;
    out.push({at:at,k:'them',t:p.t});
   }else if(p.st){
    out.push({at:at,k:'sys',t:({delivered:'وصلت للموظف',working:'شغال عليها',done:'خلّص'}[p.st]||p.st)});
@@ -514,9 +517,10 @@ function obDel(id){obSet(obGet().filter(x=>x.id!==id))}
 function obBubble(m){
  const el=document.createElement('div');el.className='ob';
  el.dataset.ob=m.id;
- const bad=m.state==='failed',needKey=m.state==='key',busy=!bad&&!needKey&&/HTTP (429|5\d\d)/.test(String(m.err||''));
- el.innerHTML='<span class="txt">'+esc2(m.text)+'</span><span class="st '+(bad||needKey?'red':'dim')+'">'+
-  (bad?'موصلتش — دوس لإعادة المحاولة':(needKey?'محتاج مفتاح الخدمة — دوس هنا':(busy?'الخدمة مشغولة — بحاول تاني':'لسه بتبعت…')))+'</span>';
+ const bad=m.state==='failed',needKey=m.state==='key',unconfigured=m.state==='unconfigured';
+ const busy=!bad&&!needKey&&!unconfigured&&/HTTP (429|5\d\d)/.test(String(m.err||''));
+ el.innerHTML='<span class="txt">'+esc2(m.text)+'</span><span class="st '+(bad||needKey||unconfigured?'red':'dim')+'">'+
+  (bad?'موصلتش — دوس لإعادة المحاولة':(needKey?'محتاج مفتاح الخدمة — دوس هنا':(unconfigured?'الموظف غير مربوط بوكيله في Instinct — الرسالة محفوظة':(busy?'الخدمة مشغولة — بحاول تاني':'بتتبعت للموظف…'))))+'</span>';
  if(bad)el.onclick=()=>{obUpd(m.id,{state:'sending',tries:0,next:0});renderOb();flushOb()};
  if(needKey)el.onclick=()=>gateShow('المفتاح مرفوض — جرّب تاني');
  return el;
@@ -529,30 +533,24 @@ function renderOb(){
 }
 let obBusy=false;
 function obBtn(dis){const b=document.querySelector('#cf button');if(b)b.disabled=dis||RT((people[cur]||[])[6])==='offline'}
-async function dupOnServer(m){
- if(!m.tries)return false;
- try{
-  const list=await ghIssues();
-  const t='[HQ-CHAT] '+m.emp+' | '+m.name;
-  const now=Date.now();
-  const c=list.filter(x=>(x.title||'')===t&&(now-new Date(x.created_at).getTime())<120000);
-  if(!c.length)return false;
-  const body=String(c[0].body||'');
-  return body.indexOf(String(m.text||'').trim().slice(0,30))>=0;
- }catch(e){return false}
-}
 async function flushOb(){
  if(obBusy)return;
  const a=obGet();if(!a.length)return;
  const m=a[0];
+ if(m.state==='unconfigured'&&RT(m.emp)==='offline')return;
+ if(m.state==='unconfigured'&&RT(m.emp)==='agent')obUpd(m.id,{state:'sending',tries:0,next:0});
  if(m.next&&Date.now()<m.next){clearTimeout(window.__obT);window.__obT=setTimeout(flushOb,1500);return}
- if(dupSeen(m)||await dupOnServer(m)){dupMark(m);obDel(m.id);window.__mine=null;JG.clear();if(m.person===cur)renderOb();return}
+ if(dupSeen(m)){obDel(m.id);window.__mine=null;JG.clear();if(m.person===cur)renderOb();return}
  obBusy=true;obBtn(true);
  try{
-  const r=await fetch(SVC+'/api/issue',{method:'POST',headers:hdr({'Content-Type':'application/json'}),
-   body:JSON.stringify({title:'[HQ-CHAT] '+m.emp+' | '+m.name,body:'HQ-CHAT\nإلى: '+m.name+'\n---\n'+m.text})});
-  if(!r.ok){const t=await r.text().catch(()=>'');const e=new Error('HTTP '+r.status);e.code=r.status;throw e}
-  const jr=await r.json().catch(()=>null);
+  const person=people[m.person],department=DEPTS[S[m.person].d][0];
+  const r=await fetch(SVC+'/api/agent/message',{method:'POST',headers:hdr({'Content-Type':'application/json'}),
+   body:JSON.stringify({employee_id:m.emp,employee_name:m.name,department,message:m.text,client_message_id:m.id})});
+  const responseText=await r.text().catch(()=>'');
+  let jr={};try{jr=responseText?JSON.parse(responseText):{}}catch{}
+  if(!r.ok){
+   const e=new Error('HTTP '+r.status);e.code=r.status;e.payload=jr;throw e;
+  }
   if(jr&&jr.number){
    sentSet(jr.number,m.text);
    window.__nums=window.__nums||{};
@@ -562,6 +560,12 @@ async function flushOb(){
   dupMark(m);obDel(m.id);window.__mine=null;JG.clear();
   if(m.person===cur){clearTyping();renderOb();setTimeout(()=>loadChat(true),900)}
  }catch(err){
+  if(err&&err.payload&&err.payload.error==='agent_not_configured'){
+   AGENT_STATUS[m.emp]='offline';
+   obUpd(m.id,{state:'unconfigured',tries:0,next:0,err:'agent_not_configured'});
+   if(m.person===cur){clearTyping();renderOb();applyBanner(people[cur]);obBtn(true)}
+   return;
+  }
   if(/401/.test(String((err&&err.message)||err))){
    /* مفتاح مرفوض أو مش موجود: مش هنعمل ريتراي عبث — بنطلب المفتاح والرسالة بتفضل محفوظة */
    keySet('');obUpd(m.id,{tries:0,next:0,state:'key',err:'401'});
@@ -609,13 +613,7 @@ async function dsLoad(){
  }catch(e){DS={at:Date.now(),data:null}}
  return DS.data;
 }
-function dsOf(id){
- const d=DS.data;if(!d||!id)return 'office';
- let bag=d.desks||d.status||d.agents||d;
- if(Array.isArray(bag)){const h=bag.filter(function(x){return x&&(x.id===id||x.office===id)})[0];bag=h?{k:h.status||h.state}:{}}
- const v=bag[id];
- return (v==='agent')?'agent':'office';
-}
+function dsOf(id){return AGENT_STATUS[id]==='agent'?'agent':'offline'}
 
 /* ===== live data ===== */
 const SVC='https://hq-issue-api.onrender.com';
@@ -677,24 +675,12 @@ async function jget(p,force){
 /* ===== fallback: read the thread straight from GitHub when the service rate-limits us =====
    Anonymous GitHub API = 60 requests/hour per IP, so the fallback is throttled to once a
    minute (window.__ghAt). Each run costs 2 calls: list + comments of the newest thread. */
-/* ===== وجهة كل مكتب: مين بيرد على الرسالة فعلاً =====
-   model = الموديل نفسه · exec = مكتب المدير (أسئلة عامة) ·
-   agent = مكتب متخصص بيرد عليه وكيله · offline = مفيش وكيل متصل */
-const ROUTE={gemini:'model',chatgpt:'model',claude:'model',exec:'exec',
- tamer:'agent',flow:'agent',hq:'agent',matrqe:'agent',audio:'agent',animator:'agent',
- marwan:'agent',nour:'agent',bishoy:'agent',ashraf:'agent',gedo:'agent',waqeaa:'agent',
- sheikh:'agent',taqni:'agent',ayman:'agent',fbpage:'agent',salah:'agent',hiring:'agent',
- trends:'agent',commission:'agent',clients:'agent',
- decor:'offline',srt:'offline'};
-const RT=id=>ROUTE[id]||'offline';
-const MODEL_NAME={gemini:'جيميناي',chatgpt:'شات جي بي تي',claude:'كلود'};
-function ANS_NOTE(id){const r=RT(id);
- if(r==='model')return 'بيرد: '+(MODEL_NAME[id]||'موديل');
- if(r==='exec')return 'أسئلة عامة';
- if(r==='agent')return 'مكتب متخصص';
- return 'مش موصول';}
+/* حالة الربط تأتي من الخدمة: agent = mapping + gateway credentials configured; offline = not configured. */
+const AGENT_STATUS={};
+const RT=id=>AGENT_STATUS[id]==='agent'?'agent':'offline';
+function ANS_NOTE(id){return RT(id)==='agent'?'إعداد ربط Instinct موجود':'غير مربوط';}
 const ANS_CLASS=id=>'ans '+RT(id);
-const IS_ON=id=>RT(id)!=='offline';
+const IS_ON=id=>RT(id)==='agent'?'configured':'off';
 /* قايمة التذاكر بتيجي من GitHub مباشرة: خدمة hq-issue-api بترجّع الأحدث بس (١٦ من ٣٧)،
    والقطع ده هو اللي كان بيخلي المقر يبان ناقص. الخدمة بتفضل للتعليقات بس. */
 let GH_ISS={at:0,data:null};
@@ -787,11 +773,34 @@ async function fetchState(){
  }
  throw lastErr||new Error('no state');
 }
+async function loadAgentStatus(){
+ const d=await jget('/api/agents',true);
+ Object.keys(AGENT_STATUS).forEach(k=>delete AGENT_STATUS[k]);
+ Object.assign(AGENT_STATUS,d.agents||{});
+}
+function paintAgentStatus(){
+ B.querySelectorAll('.p').forEach(function(b){
+  const id=b.dataset.id, dot=b.querySelector('.dot'), note=b.querySelector('.ans');
+  if(dot)dot.className='dot '+IS_ON(id);
+  if(note){note.className=ANS_CLASS(id);note.textContent=ANS_NOTE(id)}
+ });
+ if(!C.hidden&&people[cur]){
+  applyBanner(people[cur]);
+  const off=RT(people[cur][6])==='offline';
+  const ci=document.getElementById('ci');if(ci){ci.disabled=off;ci.placeholder=off?'مش مربوط بوكيله':'اكتب رسالتك…'}
+  obBtn(off);
+ }
+}
+setInterval(async function(){
+ if(!keyGet())return;
+ try{await loadAgentStatus();paintAgentStatus();if(obGet().length)flushOb()}catch(e){}
+},60000);
 async function boot(){
  if(!keyGet()){
   const ok=await redeemLink();
   if(!ok){gateShow(window.__linkErr||'');return}
  }
+ try{await loadAgentStatus()}catch(e){Object.keys(AGENT_STATUS).forEach(k=>delete AGENT_STATUS[k])}
  dsLoad().then(function(){if(!C.hidden&&people[cur])applyBanner(people[cur])});
  try{
   try{ISS=await ghIssues()}catch(e){ISS=[]}
