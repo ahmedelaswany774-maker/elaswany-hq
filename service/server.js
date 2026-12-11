@@ -254,7 +254,7 @@ const server = http.createServer(async (req, res) => {
         employee: { id: employeeId, name: employeeName, department, agent_id: agentId },
         conversation: { provider: 'github_issue', issue_number: created.data.number, issue_url: created.data.html_url },
         message: { role: 'user', content: message },
-        callback: { method: 'POST', url: (process.env.PUBLIC_SERVICE_URL || 'https://hq-issue-api.onrender.com').replace(/\\/+$/, '') + '/api/agent/reply',
+        callback: { method: 'POST', url: (process.env.PUBLIC_SERVICE_URL || 'https://hq-issue-api.onrender.com').replace(/\/+$/, '') + '/api/agent/reply',
           auth_header: 'X-Instinct-Callback-Key', required_fields: ['issue_number', 'employee_id', 'reply'] }
       };
       let gateway;
