@@ -1,0 +1,30 @@
+name: HQ integration syntax checks
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check service JavaScript
+        run: node --check service/server.js
+      - name: Check inline HQ browser JavaScript
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter(match => !/\bsrc\s*=/.test(match[1]))
+            .map(match => match[2]);
+          if (!scripts.length) throw new Error('No inline application script found');
+          fs.writeFileSync('/tmp/hq-inline.js', scripts.join('\n'));
+          NODE
+          node --check /tmp/hq-inline.js
